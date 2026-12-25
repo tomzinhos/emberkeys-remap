@@ -1,17 +1,38 @@
-# Emberkeys em português (pt-BR)
+# Emberkeys pt-BR: troque as teclas do HyperX no Mac e grave no próprio teclado
 
-> **Versão modificada, não oficial.** Este repositório é um fork do [Emberkeys](https://github.com/ivan-pc630/Emberkeys), criado por [ivan-pc630](https://github.com/ivan-pc630).
+O **HyperX Alloy Origins 60** não tem programa oficial para Mac. Esta versão do Emberkeys troca as teclas dele, grava tudo **na memória do teclado** e está em português do Brasil.
+
+Você configura uma vez. Depois funciona com o app fechado e sem permissões do macOS.
+
+## O que esta versão tem a mais
+
+| | Emberkeys v2.1.0 | Esta versão |
+|---|---|---|
+| **Trocar teclas** | 4 opções prontas | qualquer tecla por outra, clicando no desenho do teclado (menos a FN) |
+| **Onde a troca fica** | no Mac, enquanto o app estiver em uso | também na memória do teclado |
+| **FN + números** (brilho, música, volume) | feito pelo Mac | também gravado no teclado |
+| **Trocas que o macOS recusa** | falham sem aviso | aparecem na tela, e as outras continuam valendo |
+| **Desenho na aba Iluminação** | teclas originais | mostra as suas trocas |
+| **Ícone na barra do Mac** | colorido | discreto, de uma cor só |
+| **Idioma** | italiano | português do Brasil |
+
+No caminho, também documentamos:
+
+- **por que o `hidutil` ignora trocas sem avisar**, com as 60 teclas testadas uma a uma;
+- **o formato da tabela de teclas** gravada no Alloy Origins 60, testado num teclado de verdade.
+
+Está tudo no [guia técnico](docs/trocas-de-teclas.md) e na [lista de mudanças](MUDANCAS.md).
+
+> **Versão modificada, não oficial.** É um fork do [Emberkeys](https://github.com/ivan-pc630/Emberkeys) v2.1.0, criado por [ivan-pc630](https://github.com/ivan-pc630), e foi modificado em 25/12/2026.
 >
-> - **O que mudou:** em 25/12/2026, o app foi traduzido para o português do Brasil e ganhou troca livre de teclas, com gravação na memória do teclado. Veja a [lista de mudanças](MUDANCAS.md).
-> - **Base:** Emberkeys v2.1.0.
+> - **Créditos:** o app, o driver das luzes e a base da gravação no teclado são do autor original. O formato da tabela de teclas veio dos projetos citados em [Credits](#credits). As mudanças foram feitas com ajuda do Claude.
 > - **Licença:** GPL-3.0-or-later, a mesma do original. Veja [LICENSE](LICENSE). Sem nenhuma garantia.
-> - **Créditos:** o app é trabalho do autor original e dos projetos citados em [Credits](#credits). A tradução e as novas funções foram feitas com ajuda do Claude.
-> - **Download:** aqui há só o código-fonte. O app oficial, em italiano, está nas [Releases do projeto original](https://github.com/ivan-pc630/Emberkeys/releases).
-> - **Problemas:** da tradução, das trocas de teclas ou da gravação no teclado, neste repositório. O resto, no projeto original.
+> - **Download:** aqui há só o código-fonte. O app oficial, em italiano e sem estas mudanças, está nas [Releases do projeto original](https://github.com/ivan-pc630/Emberkeys/releases).
+> - **Problemas:** com a tradução, as trocas de teclas ou a gravação no teclado, neste repositório. O resto, no projeto original.
 >
-> *Unofficial modified version of Emberkeys v2.1.0, changed on 2026-12-25: Brazilian Portuguese translation, free key remapping, and remaps stored in the keyboard's onboard memory. Same license.*
+> *Unofficial fork of Emberkeys v2.1.0, changed on 2026-12-25. It adds free key remapping stored in the keyboard's onboard memory (HyperX Alloy Origins 60), media keys on the Fn layer and a Brazilian Portuguese interface. Same license.*
 
-## Trocar teclas e gravar no teclado
+## Como usar
 
 Para o **HyperX Alloy Origins 60**, no Mac:
 

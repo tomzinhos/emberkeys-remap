@@ -12,7 +12,7 @@ Medido em 25/12/2026, no macOS 27.2 (Apple Silicon), com um teclado de layout AN
 | Some ao reiniciar | sim, o app precisa reaplicar | não deveria: fica na memória do teclado |
 | Precisa do Emberkeys aberto | sim, para reaplicar | não |
 | Precisa de permissão | sim, para letras, números e símbolos | não |
-| Vale em outro computador | não | sim |
+| Vale em outro computador | não | deveria (ainda não testado) |
 
 ## 1. O caminho de uma tecla
 
@@ -141,6 +141,7 @@ Com `\ → /` no teclado e `/ → ↑` ainda ativa no Mac, a tecla `\` viraria �
 
 - as outras combinações de FN;
 - desligar o cabo e ligar de novo;
+- usar o teclado em outro computador;
 - os perfis 2 e 3;
 - a versão Kingston do teclado (`0951:1734`);
 - layout ISO, em que as posições podem ser outras;
