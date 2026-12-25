@@ -20,15 +20,17 @@ function hydrateIcons(root = document) {
 
 // ---------- dati ----------
 const EFFECTS = [
-  ["statico", "Statico", "circle"], ["perTasto", "Per tasto", "paintbrush"], ["onda", "Onda arcobaleno", "waves"],
-  ["spettro", "Spettro", "rainbow"], ["respiro", "Respiro", "wind"], ["gradiente", "Gradiente", "contrast"],
-  ["pulsazione", "Pulsazione", "activity"], ["spento", "Spento", "moon"],
+  ["statico", "Cor fixa", "circle"], ["perTasto", "Tecla por tecla", "paintbrush"], ["onda", "Onda arco-íris", "waves"],
+  ["spettro", "Espectro", "rainbow"], ["respiro", "Respiração", "wind"], ["gradiente", "Degradê", "contrast"],
+  ["pulsazione", "Pulsação", "activity"], ["spento", "Desligado", "moon"],
 ];
 const uses = {
   c1: ["statico", "respiro", "gradiente", "pulsazione"], c2: ["gradiente", "pulsazione"],
   speed: ["onda", "spettro", "respiro", "gradiente", "pulsazione"], dir: ["onda", "gradiente"],
 };
 const DIRS = [["destra", "arrow-right"], ["sinistra", "arrow-left"], ["giu", "arrow-down"], ["su", "arrow-up"], ["centro", "radio"]];
+const DIR_PT = { destra: "Direita", sinistra: "Esquerda", giu: "Baixo", su: "Cima", centro: "Centro" };
+const PERFIL_PT = { Arcobaleno: "Arco-íris", Tramonto: "Pôr do sol", Notte: "Noite" };
 const SWATCHES = ["#FF2D2D", "#FF5A1F", "#FFB300", "#3DFF6E", "#00E5FF", "#2E5BFF", "#9B3DFF", "#FF3DB8", "#FFFFFF"];
 
 // stessa disposizione di src-tauri/src/model.rs: [id, legenda, sotto-legenda, x, y, larghezza]
@@ -81,8 +83,8 @@ function renderSidebar() {
         const s = await invoke("load_profile", { name: n });
         if (s) { settings = s; selectedProfile = n; renderAll(); }
       } },
-      h("span", { class: "row" }, ic("layers", 14), n),
-      h("span", { class: "del", title: "Elimina profilo", onclick: async (e) => {
+      h("span", { class: "row" }, ic("layers", 14), PERFIL_PT[n] || n),
+      h("span", { class: "del", title: "Excluir perfil", onclick: async (e) => {
           e.stopPropagation();
           S.profiles = await invoke("delete_profile", { name: n }); renderSidebar();
         } }, ic("trash-2", 14)))));
@@ -101,26 +103,26 @@ function lightingKeyboard() {
 }
 function renderHeader() {
   const lk = lightingKeyboard();
-  const name = S.light.internalDevice || (S.light.openrgbKeyboards[0]) || (lk && lk.name) || "Nessuna tastiera con luci";
+  const name = S.light.internalDevice || (S.light.openrgbKeyboards[0]) || (lk && lk.name) || "Nenhum teclado com luzes";
   $("#kbName").textContent = name;
   $("#kbMenuBtn").innerHTML = icon("keyboard", 16) + `<span>${S.keyboards.length}</span>`;
   const connected = !!S.light.internalDevice || S.light.openrgbKeyboards.length > 0;
-  let dot = "bad", text = "Collega una tastiera con luci supportata · macro e rimappatura funzionano con tutte";
-  if (!settings.enabled) { dot = ""; text = "Luci personalizzate spente · effetto di fabbrica"; }
-  else if (connected) { dot = "ok"; text = "Collegata · " + EFFECTS.find((e) => e[0] === settings.effect)[1]; }
-  else if (lk) { dot = "warn"; text = "Tastiera trovata · collegamento in corso…"; }
+  let dot = "bad", text = "Conecte um teclado com luzes compatível · macros e troca de teclas funcionam com todos";
+  if (!settings.enabled) { dot = ""; text = "Luzes personalizadas desligadas · efeito de fábrica"; }
+  else if (connected) { dot = "ok"; text = "Conectado · " + EFFECTS.find((e) => e[0] === settings.effect)[1]; }
+  else if (lk) { dot = "warn"; text = "Teclado encontrado · conectando…"; }
   $("#statusDot").className = "dot " + dot;
   $("#statusText").textContent = text;
   $("#enabled").checked = settings.enabled;
   $("#footDot").className = "dot ok";
-  $("#footText").textContent = "Le luci restano attive anche quando chiudi la finestra: Emberkeys resta nella barra dei menu.";
+  $("#footText").textContent = "As luzes continuam ativas ao fechar a janela: o Emberkeys fica na barra de menus.";
   const ov = $("#kbOverlay");
   if (!connected) {
     ov.classList.remove("hidden");
     ov.replaceChildren(h("div", { class: "box" },
       h("div", { style: "color:var(--accent);display:grid;place-items:center" }, ic("keyboard", 34)),
-      h("h3", {}, "Nessuna tastiera con luci collegata"),
-      h("p", {}, "Emberkeys comanda direttamente la HyperX Alloy Origins 60. Per le tastiere RGB di altre marche apri OpenRGB con il server SDK attivo."),
+      h("h3", {}, "Nenhum teclado com luzes conectado"),
+      h("p", {}, "O Emberkeys controla diretamente o HyperX Alloy Origins 60. Para teclados RGB de outras marcas, abra o OpenRGB com o servidor SDK ativo."),
       h("p", {}, ...S.keyboards.map((k) => h("div", {}, `${k.name} · ${k.connection}`)))));
   } else ov.classList.add("hidden");
 }
@@ -218,54 +220,54 @@ function seg(options, value, onpick) {
 function renderColumns() {
   const e = settings.effect;
   // colonna 1: colori / pennello
-  const c1 = [h("h3", {}, e === "perTasto" ? "Pennello" : "Colori")];
+  const c1 = [h("h3", {}, e === "perTasto" ? "Pincel" : "Cores")];
   if (e === "perTasto") {
     c1.push(
       h("div", { class: "row" },
         h("input", { type: "color", value: brush, oninput: (ev) => { brush = ev.target.value; eraser = false; } }),
-        h("button", { class: "btn small" + (eraser ? " toggled" : ""), onclick: () => { eraser = !eraser; renderColumns(); } }, ic("eraser", 14), "Gomma")),
+        h("button", { class: "btn small" + (eraser ? " toggled" : ""), onclick: () => { eraser = !eraser; renderColumns(); } }, ic("eraser", 14), "Borracha")),
       h("div", { class: "swatches" }, SWATCHES.map((c) => h("button", { class: "swatch", style: `background:${c}`, onclick: () => { brush = c; eraser = false; renderColumns(); } }))),
       h("div", { class: "row" },
-        h("button", { class: "btn small", onclick: () => update((s) => LAYOUT.forEach(([id]) => (s.perKey[id] = hexToRgb(brush)))) }, "Colora tutti"),
-        h("button", { class: "btn small", onclick: () => update((s) => (s.perKey = {})) }, "Cancella tutto")),
-      h("div", { class: "hint" }, "Clicca o trascina sui tasti per colorarli."));
+        h("button", { class: "btn small", onclick: () => update((s) => LAYOUT.forEach(([id]) => (s.perKey[id] = hexToRgb(brush)))) }, "Pintar todas"),
+        h("button", { class: "btn small", onclick: () => update((s) => (s.perKey = {})) }, "Apagar tudo")),
+      h("div", { class: "hint" }, "Clique ou arraste sobre as teclas para pintá-las."));
   } else if (uses.c1.includes(e)) {
-    c1.push(colorRow(uses.c2.includes(e) ? "Colore 1" : "Colore", "color1"));
+    c1.push(colorRow(uses.c2.includes(e) ? "Cor 1" : "Cor", "color1"));
     if (uses.c2.includes(e)) {
-      c1.push(colorRow("Colore 2", "color2"));
-      c1.push(h("div", {}, h("button", { class: "btn small", onclick: () => update((s) => ([s.color1, s.color2] = [s.color2, s.color1])) }, ic("arrow-left-right", 14), "Inverti colori")));
+      c1.push(colorRow("Cor 2", "color2"));
+      c1.push(h("div", {}, h("button", { class: "btn small", onclick: () => update((s) => ([s.color1, s.color2] = [s.color2, s.color1])) }, ic("arrow-left-right", 14), "Inverter cores")));
     }
-  } else c1.push(h("div", { class: "hint" }, e === "spento" ? "Con questo effetto i LED restano spenti." : "Questo effetto usa tutti i colori dell'arcobaleno."));
+  } else c1.push(h("div", { class: "hint" }, e === "spento" ? "Com este efeito, os LEDs ficam apagados." : "Este efeito usa todas as cores do arco-íris."));
   $("#col1").replaceChildren(...c1);
 
   // colonna 2: movimento + luminosità
   const c2 = [h("h3", {}, e === "perTasto" ? "Base" : "Movimento")];
-  if (e === "perTasto") c2.push(colorRow("Tasti non colorati", "perKeyBase"));
+  if (e === "perTasto") c2.push(colorRow("Teclas não pintadas", "perKeyBase"));
   else if (uses.speed.includes(e) || uses.dir.includes(e)) {
-    if (uses.speed.includes(e)) c2.push(slider("Velocità", "speed", 0.2, 3, 0.01, "turtle", "rabbit"));
-    if (uses.dir.includes(e)) c2.push(h("div", { class: "row" }, h("span", { class: "grow" }, "Direzione"),
-      h("div", { style: "width:190px" }, seg(DIRS.map(([v, i]) => [v, v, i]), settings.direction, (v) => update((s) => (s.direction = v))))));
+    if (uses.speed.includes(e)) c2.push(slider("Velocidade", "speed", 0.2, 3, 0.01, "turtle", "rabbit"));
+    if (uses.dir.includes(e)) c2.push(h("div", { class: "row" }, h("span", { class: "grow" }, "Direção"),
+      h("div", { style: "width:190px" }, seg(DIRS.map(([v, i]) => [v, DIR_PT[v], i]), settings.direction, (v) => update((s) => (s.direction = v))))));
     if (e === "gradiente") c2.push(h("label", { class: "row" },
-      h("input", { type: "checkbox", checked: settings.animatedGradient, onchange: (ev) => update((s) => (s.animatedGradient = ev.target.checked)) }), "Gradiente in movimento"));
-  } else c2.push(h("div", { class: "hint" }, "Questo effetto è fisso."));
-  c2.push(slider("Luminosità", "brightness", 0, 1, 0.01, "sun-dim", "sun", true));
+      h("input", { type: "checkbox", checked: settings.animatedGradient, onchange: (ev) => update((s) => (s.animatedGradient = ev.target.checked)) }), "Degradê em movimento"));
+  } else c2.push(h("div", { class: "hint" }, "Este efeito é fixo."));
+  c2.push(slider("Brilho", "brightness", 0, 1, 0.01, "sun-dim", "sun", true));
   $("#col2").replaceChildren(...c2);
 
   // colonna 3: tasti premuti
-  const c3 = [h("h3", {}, "Tasti premuti"),
-    h("label", { class: "row" }, h("span", { class: "grow" }, "Illumina i tasti che premi"),
+  const c3 = [h("h3", {}, "Teclas pressionadas"),
+    h("label", { class: "row" }, h("span", { class: "grow" }, "Iluminar as teclas que você aperta"),
       h("input", { type: "checkbox", class: "switch", checked: settings.reactive, onchange: (ev) => update((s) => (s.reactive = ev.target.checked)) }))];
   if (settings.reactive) {
-    c3.push(seg([["tasto", "Tasto"], ["increspatura", "Increspatura"], ["riga", "Riga"]], settings.reactiveStyle, (v) => update((s) => (s.reactiveStyle = v))));
-    c3.push(h("div", { class: "row" }, h("span", { class: "grow" }, "Colore"),
-      h("button", { class: "btn small" + (settings.reactiveRainbow ? " toggled" : ""), onclick: () => update((s) => (s.reactiveRainbow = !s.reactiveRainbow)) }, ic("rainbow", 14), "Arcobaleno"),
+    c3.push(seg([["tasto", "Tecla"], ["increspatura", "Ondulação"], ["riga", "Linha"]], settings.reactiveStyle, (v) => update((s) => (s.reactiveStyle = v))));
+    c3.push(h("div", { class: "row" }, h("span", { class: "grow" }, "Cor"),
+      h("button", { class: "btn small" + (settings.reactiveRainbow ? " toggled" : ""), onclick: () => update((s) => (s.reactiveRainbow = !s.reactiveRainbow)) }, ic("rainbow", 14), "Arco-íris"),
       h("input", { type: "color", value: rgbToHex(settings.reactiveColor), disabled: settings.reactiveRainbow, oninput: (ev) => update((s) => (s.reactiveColor = hexToRgb(ev.target.value)), false) })));
-    c3.push(slider("Durata", "reactiveDuration", 0.2, 2.5, 0.01, "timer", "hourglass"));
+    c3.push(slider("Duração", "reactiveDuration", 0.2, 2.5, 0.01, "timer", "hourglass"));
     if (S.platform === "macos" && !S.permissions.accessibility) {
-      c3.push(h("div", { class: "hint", style: "color:var(--warn)" }, "Serve il permesso Accessibilità per Emberkeys."),
-        h("div", {}, h("button", { class: "btn small", onclick: () => invoke("open_privacy", { which: "accessibility" }) }, ic("shield-check", 14), "Concedi permesso")));
+      c3.push(h("div", { class: "hint", style: "color:var(--warn)" }, "O Emberkeys precisa da permissão de Acessibilidade."),
+        h("div", {}, h("button", { class: "btn small", onclick: () => invoke("open_privacy", { which: "accessibility" }) }, ic("shield-check", 14), "Dar permissão")));
     }
-  } else c3.push(h("div", { class: "hint" }, "I tasti si accendono quando li premi, sopra l'effetto scelto."));
+  } else c3.push(h("div", { class: "hint" }, "As teclas acendem quando você as aperta, por cima do efeito escolhido."));
   $("#col3").replaceChildren(...c3);
   $("#kb").classList.toggle("paint", e === "perTasto");
 }
@@ -282,9 +284,9 @@ $("#kbMenuBtn").addEventListener("click", (e) => {
   if (!m.classList.contains("hidden")) return m.classList.add("hidden");
   const r = e.currentTarget.getBoundingClientRect();
   m.style.left = r.left + "px"; m.style.top = r.bottom + 6 + "px";
-  m.replaceChildren(h("div", { class: "title" }, "Tastiere collegate"), ...S.keyboards.map((k) =>
+  m.replaceChildren(h("div", { class: "title" }, "Teclados conectados"), ...S.keyboards.map((k) =>
     h("div", { class: "item" }, ic(k.lighting ? "lightbulb" : "keyboard", 15), h("span", { class: "grow" }, k.name),
-      h("span", { class: "badge" + (k.lighting ? " ok" : "") }, k.lighting ? "luci, tasti e macro" : "tasti e macro"),
+      h("span", { class: "badge" + (k.lighting ? " ok" : "") }, k.lighting ? "luzes, teclas e macros" : "teclas e macros"),
       h("span", { class: "hint" }, k.connection))));
   m.classList.remove("hidden");
 });
@@ -292,22 +294,22 @@ document.addEventListener("pointerdown", (e) => { if (!e.target.closest("#kbMenu
 
 // ---------- scheda Tasti ----------
 const OPTIONS = [
-  ["macFunctionKeys", "Tasti F come il Mac", "FN+1…= diventano luminosità, Mission Control, Spotlight, dettatura, musica e volume.", "FN+F3…F12 diventano visualizzazione attività, ricerca, dettatura, musica e volume."],
-  ["macModifiers", "Alt e Windows come ⌥ e ⌘", "Scambia i tasti in modo che Comando stia accanto allo spazio, come sul Mac.", "Scambia i tasti Alt e Windows."],
-  ["isoKeyOnRightControl", "Tasto < > sul Ctrl destro", "Aggiunge il tasto delle tastiere europee che manca nel layout americano.", "Aggiunge il tasto delle tastiere europee che manca nel layout americano."],
-  ["menuAsOption", "Menu come Opzione destro", "Il tasto Menu diventa ⌥, utile per @ # [ ] con il layout italiano.", "Il tasto Menu diventa Alt Gr, utile per @ # [ ] con il layout italiano."],
+  ["macFunctionKeys", "Teclas F como no Mac", "FN+1…= viram brilho, Mission Control, Spotlight, ditado, música e volume.", "FN+F3…F12 viram visão de tarefas, busca, ditado, música e volume."],
+  ["macModifiers", "Alt e Windows como ⌥ e ⌘", "Troca as teclas para o Command ficar ao lado do espaço, como no Mac.", "Troca as teclas Alt e Windows."],
+  ["isoKeyOnRightControl", "Tecla < > no Ctrl direito", "Adiciona a tecla dos teclados europeus que falta no layout americano.", "Adiciona a tecla dos teclados europeus que falta no layout americano."],
+  ["menuAsOption", "Menu como Option direito", "A tecla Menu vira ⌥, útil para @ # [ ] no layout italiano.", "A tecla Menu vira Alt Gr, útil para @ # [ ] no layout italiano."],
 ];
 // salvataggio delle luci nella memoria interna della HyperX (3 profili)
 let onboardProfile = 1;
 function onboardBlock() {
   const busy = S.light.onboardBusy;
   const seg = h("div", { class: "seg", style: "width:150px" }, [1, 2, 3].map((p) =>
-    h("button", { class: p === onboardProfile ? "on" : "", disabled: busy, title: "Profilo " + p,
+    h("button", { class: p === onboardProfile ? "on" : "", disabled: busy, title: "Perfil " + p,
       onclick: () => { onboardProfile = p; renderKeys(); } }, String(p))));
-  const msg = busy ? "Salvataggio in corso… non scollegare la tastiera."
-    : S.light.onboardMessage || "Salva i colori che vedi ora (gli effetti animati vengono salvati fermi). Restano accesi anche con Emberkeys chiusa o su un altro computer.";
+  const msg = busy ? "Salvando… não desconecte o teclado."
+    : S.light.onboardMessage || "Salva as cores que você vê agora (efeitos animados são salvos parados). Elas continuam acesas mesmo com o Emberkeys fechado ou em outro computador.";
   return h("div", { class: "opt", style: "margin-top:6px" },
-    h("div", { class: "txt" }, h("b", {}, "Salva le luci nella tastiera"),
+    h("div", { class: "txt" }, h("b", {}, "Salvar as luzes no teclado"),
       h("span", { style: S.light.onboardOk === false ? "color:var(--warn)" : "" }, msg)),
     seg,
     h("button", { class: "btn accent", disabled: busy, onclick: async () => {
@@ -315,34 +317,34 @@ function onboardBlock() {
           await invoke("save_to_keyboard", { profile: onboardProfile });
           S.light.onboardBusy = true;
         } catch (e) {
-          S.light.onboardOk = false; S.light.onboardMessage = "Salvataggio non riuscito: " + e;
+          S.light.onboardOk = false; S.light.onboardMessage = "Não foi possível salvar: " + e;
         }
         renderKeys();
-      } }, ic(busy ? "hourglass" : "layers", 14), busy ? "Salvo…" : "Salva nel profilo " + onboardProfile));
+      } }, ic(busy ? "hourglass" : "layers", 14), busy ? "Salvando…" : "Salvar no perfil " + onboardProfile));
 }
 
 function renderKeys() {
   const mac = S.platform === "macos";
   const el = $("#tab-keys");
-  const head = h("div", { class: "page-head" }, h("div", {}, h("h2", {}, "Tasti"),
-    h("div", { class: "hint" }, "Rimappatura per ogni tastiera, senza programmi esterni. Le modifiche valgono subito.")));
+  const head = h("div", { class: "page-head" }, h("div", {}, h("h2", {}, "Teclas"),
+    h("div", { class: "hint" }, "Troca de teclas para cada teclado, sem programas externos. As mudanças valem na hora.")));
   const cards = [];
   if (mac) {
     const ok = S.permissions.accessibility;
-    cards.push(h("div", { class: "card" }, h("h4", {}, ic("shield-check"), "Permesso di macOS",
-        h("span", { class: "badge" + (ok ? " ok" : "") }, ok ? "concesso" : "da concedere")),
+    cards.push(h("div", { class: "card" }, h("h4", {}, ic("shield-check"), "Permissão do macOS",
+        h("span", { class: "badge" + (ok ? " ok" : "") }, ok ? "concedida" : "não concedida")),
       h("div", { class: "hint" }, ok
-        ? "Accessibilità concessa: macro e tasti che si illuminano sono attivi."
-        : "Le rimappature funzionano già. Per macro e tasti che si illuminano serve il permesso Accessibilità: premi il pulsante e attiva Emberkeys nell'elenco."),
-      ok ? null : h("div", {}, h("button", { class: "btn accent", onclick: () => invoke("open_privacy", { which: "accessibility" }) }, ic("external-link", 14), "Concedi Accessibilità"))));
+        ? "Acessibilidade concedida: macros e teclas que acendem estão ativas."
+        : "A troca de teclas já funciona. Macros e teclas que acendem precisam da permissão de Acessibilidade: clique no botão e ative o Emberkeys na lista."),
+      ok ? null : h("div", {}, h("button", { class: "btn accent", onclick: () => invoke("open_privacy", { which: "accessibility" }) }, ic("external-link", 14), "Dar permissão de Acessibilidade"))));
   }
   const ext = S.keyboards.filter((k) => !k.builtIn);
-  if (!ext.length) cards.push(h("div", { class: "empty" }, ic("cable", 34), "Collega una tastiera esterna per configurarne i tasti."));
+  if (!ext.length) cards.push(h("div", { class: "empty" }, ic("cable", 34), "Conecte um teclado externo para configurar as teclas."));
   for (const k of ext) {
     const cfg = S.configs[k.id] || { macModifiers: false, macFunctionKeys: false, isoKeyOnRightControl: false, menuAsOption: false };
     cards.push(h("div", { class: "card" },
       h("h4", {}, ic("keyboard"), k.name, h("span", { class: "badge" }, k.connection),
-        k.lighting ? h("span", { class: "badge ok" }, k.lighting === "interno" ? "luci: driver Emberkeys" : "luci: OpenRGB") : null),
+        k.lighting ? h("span", { class: "badge ok" }, k.lighting === "interno" ? "luzes: driver Emberkeys" : "luzes: OpenRGB") : null),
       ...OPTIONS.map(([key, title, dMac, dWin]) => h("label", { class: "opt" },
         h("div", { class: "txt" }, h("b", {}, title), h("span", {}, mac ? dMac : dWin)),
         h("input", { type: "checkbox", class: "switch", checked: !!cfg[key], onchange: async (e) => {
@@ -352,23 +354,23 @@ function renderKeys() {
       k.lighting === "interno" ? onboardBlock() : null));
   }
   const orgbText = !S.general.openrgbBuiltin && !S.light.openrgbRunning
-    ? "Spento. Attivalo se usi una tastiera RGB di un'altra marca. La HyperX Alloy Origins 60 non ne ha bisogno."
-    : !S.light.openrgbRunning ? "Avvio in corso… la prima volta serve qualche secondo."
-    : S.light.openrgbKeyboards.length ? "Tastiere gestite: " + S.light.openrgbKeyboards.join(", ")
-    : "In funzione: nessuna tastiera RGB di altre marche trovata.";
+    ? "Desligado. Ative se usar um teclado RGB de outra marca. O HyperX Alloy Origins 60 não precisa dele."
+    : !S.light.openrgbRunning ? "Iniciando… na primeira vez leva alguns segundos."
+    : S.light.openrgbKeyboards.length ? "Teclados controlados: " + S.light.openrgbKeyboards.join(", ")
+    : "Funcionando: nenhum teclado RGB de outra marca encontrado.";
   cards.push(h("div", { class: "card" },
-    h("h4", {}, ic("lightbulb"), "Luci di altre tastiere",
-      h("span", { class: "badge" + (S.light.openrgbRunning ? " ok" : "") }, S.light.openrgbRunning ? (S.light.openrgbBundled ? "OpenRGB incluso attivo" : "OpenRGB esterno collegato") : "non attivo")),
+    h("h4", {}, ic("lightbulb"), "Luzes de outros teclados",
+      h("span", { class: "badge" + (S.light.openrgbRunning ? " ok" : "") }, S.light.openrgbRunning ? (S.light.openrgbBundled ? "OpenRGB incluído ativo" : "OpenRGB externo conectado") : "inativo")),
     h("label", { class: "opt" },
-      h("div", { class: "txt" }, h("b", {}, "Usa OpenRGB incluso in Emberkeys"),
-        h("span", {}, "Gestisce centinaia di tastiere RGB di altre marche, in background e senza installare nulla.")),
+      h("div", { class: "txt" }, h("b", {}, "Usar o OpenRGB incluído no Emberkeys"),
+        h("span", {}, "Controla centenas de teclados RGB de outras marcas, em segundo plano e sem instalar nada.")),
       h("input", { type: "checkbox", class: "switch", checked: S.general.openrgbBuiltin, onchange: async (e) => {
           S.general.openrgbBuiltin = e.target.checked;
           await invoke("set_openrgb_builtin", { enabled: e.target.checked });
           renderKeys();
         } })),
     h("div", { class: "hint" }, orgbText),
-    h("div", { class: "hint" }, "OpenRGB è un progetto open source (GPL-2.0) di openrgb.org, incluso senza modifiche.")));
+    h("div", { class: "hint" }, "O OpenRGB é um projeto de código aberto (GPL-2.0) de openrgb.org, incluído sem modificações.")));
   el.replaceChildren(head, h("div", { class: "cards" }, cards));
 }
 
@@ -378,31 +380,31 @@ let macroTimer = null;
 function saveMacros() { clearTimeout(macroTimer); macroTimer = setTimeout(() => invoke("set_macros", { macros: S.macros }), 300); }
 function renderMacros() {
   const mac = S.platform === "macos";
-  const mods = mac ? [["control", "Ctrl", "chevron-up"], ["option", "Opzione", "option"], ["command", "Comando", "command"], ["shift", "Maiusc", "arrow-up"]]
-                   : [["control", "Ctrl", "chevron-up"], ["option", "Alt", "option"], ["command", "Win", "command"], ["shift", "Maiusc", "arrow-up"]];
+  const mods = mac ? [["control", "Ctrl", "chevron-up"], ["option", "Option", "option"], ["command", "Command", "command"], ["shift", "Shift", "arrow-up"]]
+                   : [["control", "Ctrl", "chevron-up"], ["option", "Alt", "option"], ["command", "Win", "command"], ["shift", "Shift", "arrow-up"]];
   const el = $("#tab-macro");
   const head = h("div", { class: "page-head" },
-    h("div", {}, h("h2", {}, "Macro"), h("div", { class: "hint" }, "Combinazioni di tasti che scrivono un testo o aprono un'app o un sito. Funzionano con qualsiasi tastiera, anche a finestra chiusa.")),
+    h("div", {}, h("h2", {}, "Macros"), h("div", { class: "hint" }, "Combinações de teclas que escrevem um texto ou abrem um app ou site. Funcionam com qualquer teclado, mesmo com a janela fechada.")),
     h("button", { class: "btn accent", onclick: () => {
         const used = new Set(S.macros.filter((m) => m.control && m.option && !m.command && !m.shift).map((m) => m.key));
-        S.macros.push({ id: crypto.randomUUID(), name: "Nuova macro", control: true, option: true, command: false, shift: false,
+        S.macros.push({ id: crypto.randomUUID(), name: "Nova macro", control: true, option: true, command: false, shift: false,
           key: KEYS.find((k) => !used.has(k)) || "1", action: "testo", value: "", enabled: true });
         saveMacros(); renderMacros();
-      } }, ic("plus", 14), "Nuova macro"));
+      } }, ic("plus", 14), "Nova macro"));
   const warn = mac && !S.permissions.accessibility && S.macros.length
-    ? h("div", { class: "card" }, h("div", { class: "row" }, ic("triangle-alert"), h("span", { class: "grow" }, "Per far funzionare le macro, attiva Emberkeys in Privacy e sicurezza → Accessibilità."),
-        h("button", { class: "btn small", onclick: () => invoke("open_privacy", { which: "accessibility" }) }, "Apri impostazioni")))
+    ? h("div", { class: "card" }, h("div", { class: "row" }, ic("triangle-alert"), h("span", { class: "grow" }, "Para as macros funcionarem, ative o Emberkeys em Privacidade e Segurança → Acessibilidade."),
+        h("button", { class: "btn small", onclick: () => invoke("open_privacy", { which: "accessibility" }) }, "Abrir ajustes")))
     : null;
   if (!S.macros.length) {
-    el.replaceChildren(head, h("div", { class: "empty" }, ic("command", 40), h("div", {}, "Nessuna macro. Premi “Nuova macro” per crearne una."),
-      h("div", { class: "hint" }, "Suggerimento: usa Ctrl + " + (mac ? "Opzione" : "Alt") + " più un numero, così non va in conflitto con altre scorciatoie.")));
+    el.replaceChildren(head, h("div", { class: "empty" }, ic("command", 40), h("div", {}, "Nenhuma macro. Clique em “Nova macro” para criar uma."),
+      h("div", { class: "hint" }, "Dica: use Ctrl + " + (mac ? "Option" : "Alt") + " mais um número, para não conflitar com outros atalhos.")));
     return;
   }
   const combo = (m) => m.control + m.option + m.command + m.shift + m.key;
   const rows = S.macros.map((m) => {
     const dup = S.macros.filter((x) => x.enabled && combo(x) === combo(m)).length > 1;
     const set = (k, v, rerender = true) => { m[k] = v; saveMacros(); if (rerender) renderMacros(); };
-    const placeholder = { testo: "es. la tua email, una firma, un pezzo di codice…", app: mac ? "es. Safari" : "es. notepad.exe", sito: "es. youtube.com" }[m.action];
+    const placeholder = { testo: "ex.: seu e-mail, uma assinatura, um trecho de código…", app: mac ? "ex.: Safari" : "ex.: notepad.exe", sito: "ex.: youtube.com" }[m.action];
     return h("div", { class: "card", style: m.enabled ? "" : "opacity:.55" },
       h("div", { class: "row" },
         h("input", { type: "checkbox", class: "switch", checked: m.enabled, onchange: (e) => set("enabled", e.target.checked) }),
@@ -410,17 +412,17 @@ function renderMacros() {
         h("span", { class: "grow" }),
         h("span", { class: "badge accent", style: "display:inline-flex;gap:3px;align-items:center;font-size:13px" },
           ...mods.filter(([k]) => m[k]).map(([, , i]) => ic(i, 13)), m.key.toUpperCase()),
-        h("button", { class: "icon-btn", title: "Elimina", onclick: () => { S.macros = S.macros.filter((x) => x !== m); saveMacros(); renderMacros(); } }, ic("trash-2", 14))),
-      h("div", { class: "row" }, h("span", { class: "label" }, "Combinazione"),
+        h("button", { class: "icon-btn", title: "Excluir", onclick: () => { S.macros = S.macros.filter((x) => x !== m); saveMacros(); renderMacros(); } }, ic("trash-2", 14))),
+      h("div", { class: "row" }, h("span", { class: "label" }, "Combinação"),
         ...mods.map(([k, label, i]) => h("button", { class: "btn small" + (m[k] ? " toggled" : ""), onclick: () => set(k, !m[k]) }, ic(i, 13), label)),
         ic("plus", 13),
         h("select", { onchange: (e) => set("key", e.target.value) }, KEYS.map((k) => h("option", { value: k, selected: k === m.key }, k.toUpperCase()))),
-        dup ? h("span", { class: "hint", style: "color:var(--warn);display:inline-flex;gap:4px;align-items:center" }, ic("triangle-alert", 13), "Combinazione già usata") : null),
-      h("div", { class: "row" }, h("span", { class: "label" }, "Azione"),
-        h("div", { style: "width:340px" }, seg([["testo", "Scrivi testo"], ["app", "Apri app"], ["sito", "Apri sito"]], m.action, (v) => set("action", v)))),
-      h("div", { class: "row" }, h("span", { class: "label" }, { testo: "Testo", app: "App", sito: "Indirizzo" }[m.action]),
+        dup ? h("span", { class: "hint", style: "color:var(--warn);display:inline-flex;gap:4px;align-items:center" }, ic("triangle-alert", 13), "Combinação já usada") : null),
+      h("div", { class: "row" }, h("span", { class: "label" }, "Ação"),
+        h("div", { style: "width:340px" }, seg([["testo", "Escrever texto"], ["app", "Abrir app"], ["sito", "Abrir site"]], m.action, (v) => set("action", v)))),
+      h("div", { class: "row" }, h("span", { class: "label" }, { testo: "Texto", app: "App", sito: "Endereço" }[m.action]),
         h("input", { class: "grow", value: m.value, placeholder, oninput: (e) => set("value", e.target.value, false) })),
-      m.action === "testo" ? h("div", { class: "hint" }, "Il testo viene incollato dove si trova il cursore (passa dagli appunti).") : null);
+      m.action === "testo" ? h("div", { class: "hint" }, "O texto é colado onde está o cursor (passa pela área de transferência).") : null);
   });
   el.replaceChildren(head, ...(warn ? [warn] : []), h("div", { class: "cards" }, rows));
 }

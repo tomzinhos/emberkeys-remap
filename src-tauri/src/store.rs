@@ -87,7 +87,7 @@ pub enum MacroAction {
 }
 
 fn d_true() -> bool { true }
-fn d_name() -> String { "Nuova macro".into() }
+fn d_name() -> String { "Nova macro".into() }
 fn d_key() -> String { "1".into() }
 fn d_action() -> MacroAction { MacroAction::Testo }
 

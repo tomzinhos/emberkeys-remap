@@ -196,28 +196,28 @@ pub mod onboard {
     /// Una scrittura: intestazione, pacchetti dati, conferma con somma di controllo.
     fn write_block(dev: &mut Device, cmd: u8, data: &[[u8; 64]]) -> Result<(), String> {
         if !dev.set_report(&header(cmd, data.len() as u8)) {
-            return Err(format!("comando {cmd:02X} non inviato"));
+            return Err(format!("comando {cmd:02X} não enviado"));
         }
         // la tastiera prepara la memoria (cancellazione) dopo l'intestazione: NGENUITY aspetta
         // la sua notifica, che su macOS non leggiamo; i dati inviati prima andrebbero persi
         std::thread::sleep(Duration::from_millis(600));
-        wait_echo(dev, cmd).ok_or_else(|| format!("la tastiera non ha confermato il comando {cmd:02X}"))?;
+        wait_echo(dev, cmd).ok_or_else(|| format!("o teclado não confirmou o comando {cmd:02X}"))?;
         let mut sum: u16 = 0;
         for p in data {
             if !dev.set_report(p) {
-                return Err(format!("dati del comando {cmd:02X} non inviati"));
+                return Err(format!("dados do comando {cmd:02X} não enviados"));
             }
             sum = p.iter().fold(sum, |a, &b| a.wrapping_add(b as u16));
             std::thread::sleep(Duration::from_millis(10));
         }
         if !dev.set_report(&header(COMMIT, 0)) {
-            return Err("conferma non inviata".into());
+            return Err("confirmação não enviada".into());
         }
         std::thread::sleep(Duration::from_millis(50));
-        let r = wait_echo(dev, COMMIT).ok_or("la tastiera non ha confermato il salvataggio")?;
+        let r = wait_echo(dev, COMMIT).ok_or("o teclado não confirmou a gravação")?;
         let got = u16::from_le_bytes([r[4], r[5]]);
         if got != sum {
-            return Err(format!("somma di controllo diversa per {cmd:02X}: {got:04X} invece di {sum:04X}"));
+            return Err(format!("soma de verificação diferente em {cmd:02X}: {got:04X} em vez de {sum:04X}"));
         }
         std::thread::sleep(Duration::from_millis(15));
         Ok(())
@@ -246,10 +246,10 @@ pub mod onboard {
     /// Salva i colori fissi per tasto nel profilo interno `profile` (1..=3), che diventa quello attivo.
     pub fn save(dev: &mut Device, profile: u8, colors: &[[u8; 3]; LED_COUNT]) -> Result<(), String> {
         if !(1..=3).contains(&profile) {
-            return Err("profilo non valido".into());
+            return Err("perfil inválido".into());
         }
         if !dev.prepare_onboard() {
-            return Err("la tastiera non risponde ai comandi della memoria interna".into());
+            return Err("o teclado não responde aos comandos da memória interna".into());
         }
         let hi = 0x10 * (profile + 1); // 0x20, 0x30, 0x40
         let index = profile - 1;

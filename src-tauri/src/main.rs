@@ -75,11 +75,11 @@ fn set_openrgb_builtin(app: State<App>, enabled: bool) {
 #[tauri::command]
 fn save_to_keyboard(app: State<App>, profile: u8) -> Result<(), String> {
     if !(1..=3).contains(&profile) {
-        return Err("profilo non valido".into());
+        return Err("perfil inválido".into());
     }
     let mut st = app.light.status.write();
     if st.onboard_busy {
-        return Err("salvataggio già in corso".into());
+        return Err("já está salvando".into());
     }
     st.onboard_busy = true;
     st.onboard_ok = None;
@@ -227,10 +227,10 @@ fn main() {
                 lighting::openrgb_host::start(zip);
             }
             // icona nella barra dei menu / area di notifica
-            let open = MenuItem::with_id(app, "open", "Apri Emberkeys", true, None::<&str>)?;
+            let open = MenuItem::with_id(app, "open", "Abrir Emberkeys", true, None::<&str>)?;
             let enabled = light.settings.read().enabled;
-            let toggle = CheckMenuItem::with_id(app, "toggle", "Luci personalizzate", true, enabled, None::<&str>)?;
-            let quit = MenuItem::with_id(app, "quit", "Esci da Emberkeys", true, None::<&str>)?;
+            let toggle = CheckMenuItem::with_id(app, "toggle", "Luzes personalizadas", true, enabled, None::<&str>)?;
+            let quit = MenuItem::with_id(app, "quit", "Sair do Emberkeys", true, None::<&str>)?;
             let sep = PredefinedMenuItem::separator(app)?;
             let menu = Menu::with_items(app, &[&open, &toggle, &sep, &quit])?;
             let l2 = light.clone();

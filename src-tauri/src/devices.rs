@@ -46,19 +46,19 @@ pub fn scan(openrgb_names: &[String]) -> Vec<Keyboard> {
         if d.usage_page() != 1 || d.usage() != 6 {
             continue; // non è una tastiera
         }
-        let name = d.product_string().unwrap_or("Tastiera").trim().to_string();
+        let name = d.product_string().unwrap_or("Teclado").trim().to_string();
         if name.to_lowercase().contains("karabiner") {
             continue; // tastiera virtuale
         }
         let (vid, pid) = (d.vendor_id(), d.product_id());
         let built_in = (vid == 0x05AC && name.to_lowercase().contains("internal")) || vid == 0;
         let connection = if built_in {
-            "Integrata".to_string()
+            "Integrado".to_string()
         } else {
             match d.bus_type() {
                 hidapi::BusType::Usb => "USB".into(),
                 hidapi::BusType::Bluetooth => "Bluetooth".into(),
-                _ => "Esterna".into(),
+                _ => "Externo".into(),
             }
         };
         let lighting = if internal_model(vid, pid).is_some() {
@@ -71,7 +71,7 @@ pub fn scan(openrgb_names: &[String]) -> Vec<Keyboard> {
         let id = if built_in { "builtin".to_string() } else { id_for(vid, pid) };
         found.entry(id.clone()).or_insert(Keyboard {
             id,
-            name: if built_in { "Tastiera integrata".into() } else { name },
+            name: if built_in { "Teclado integrado".into() } else { name },
             vid,
             pid,
             built_in,

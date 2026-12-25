@@ -104,7 +104,7 @@ fn save_onboard(
             return hyperx::onboard::save(&mut d, profile, colors);
         }
     }
-    Err("HyperX Alloy Origins 60 non collegata".into())
+    Err("HyperX Alloy Origins 60 não conectado".into())
 }
 
 fn run(shared: Arc<Shared>) {
@@ -149,8 +149,8 @@ fn run(shared: Arc<Shared>) {
             st.onboard_busy = false;
             st.onboard_ok = Some(result.is_ok());
             st.onboard_message = Some(match &result {
-                Ok(()) => format!("Salvato nel profilo {profile} della tastiera."),
-                Err(e) => format!("Salvataggio non riuscito: {e}."),
+                Ok(()) => format!("Salvo no perfil {profile} do teclado."),
+                Err(e) => format!("Não foi possível salvar: {e}."),
             });
             if let Err(e) = &result {
                 crate::store::log(&format!("salvataggio memoria interna: {e}"));

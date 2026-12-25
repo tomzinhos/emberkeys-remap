@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="it">
+<html lang="pt-BR">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -11,22 +11,22 @@
   <aside class="sidebar">
     <div class="drag" data-tauri-drag-region></div>
     <div class="brand"><span class="ic" data-icon="keyboard"></span>Emberkeys</div>
-    <div class="section-title">Effetti</div>
+    <div class="section-title">Efeitos</div>
     <nav id="effects" class="list"></nav>
-    <div class="section-title">Profili</div>
+    <div class="section-title">Perfis</div>
     <div id="profiles" class="list profiles"></div>
     <form id="profileForm" class="save-profile">
-      <input id="profileName" placeholder="Nome profilo" autocomplete="off">
-      <button type="submit" class="icon-btn" title="Salva le impostazioni attuali come profilo"><span data-icon="plus"></span></button>
+      <input id="profileName" placeholder="Nome do perfil" autocomplete="off">
+      <button type="submit" class="icon-btn" title="Salvar as configurações atuais como perfil"><span data-icon="plus"></span></button>
     </form>
   </aside>
 
   <main>
     <div class="topbar" data-tauri-drag-region>
       <div class="tabs" id="tabs" role="tablist">
-        <button data-tab="light" class="on" role="tab">Illuminazione</button>
-        <button data-tab="keys" role="tab">Tasti</button>
-        <button data-tab="macro" role="tab">Macro</button>
+        <button data-tab="light" class="on" role="tab">Iluminação</button>
+        <button data-tab="keys" role="tab">Teclas</button>
+        <button data-tab="macro" role="tab">Macros</button>
       </div>
     </div>
 
@@ -35,11 +35,11 @@
         <div>
           <div class="title-row">
             <h1 id="kbName">Emberkeys</h1>
-            <button id="kbMenuBtn" class="chip" title="Tastiere collegate"></button>
+            <button id="kbMenuBtn" class="chip" title="Teclados conectados"></button>
           </div>
           <div class="status"><i id="statusDot" class="dot"></i><span id="statusText"></span></div>
         </div>
-        <label class="switch-row">Luci personalizzate <input type="checkbox" id="enabled" class="switch"></label>
+        <label class="switch-row">Luzes personalizadas <input type="checkbox" id="enabled" class="switch"></label>
       </header>
       <div class="kb-wrap">
         <div id="kb" class="kb"></div>

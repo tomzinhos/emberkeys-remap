@@ -1,3 +1,22 @@
+# Emberkeys em português (pt-BR)
+
+> **Versão modificada, não oficial.** Este repositório é um fork do [Emberkeys](https://github.com/ivan-pc630/Emberkeys), criado por [ivan-pc630](https://github.com/ivan-pc630).
+>
+> - **O que mudou:** em 25/12/2026, a interface, o menu do ícone e as mensagens foram traduzidos do italiano para o português do Brasil. O funcionamento do app é o mesmo.
+> - **Base:** Emberkeys v2.1.0.
+> - **Licença:** GPL-3.0-or-later, a mesma do original. Veja [LICENSE](LICENSE). Sem nenhuma garantia.
+> - **Créditos:** o app é trabalho do autor original e dos projetos citados em [Credits](#credits). A tradução foi feita com ajuda do Claude.
+> - **Download:** aqui há só o código-fonte. O app oficial, em italiano, está nas [Releases do projeto original](https://github.com/ivan-pc630/Emberkeys/releases).
+> - **Problemas:** erros de tradução, neste repositório. O resto, no projeto original.
+>
+> *Unofficial modified version: Brazilian Portuguese translation of Emberkeys v2.1.0, changed on 2026-12-25. Same license, no functional changes.*
+
+⚠️ **Salvar no perfil** grava na memória do teclado e pode apagar as macros que já estavam naquele perfil.
+
+O texto abaixo é o README original, em inglês.
+
+---
+
 # Emberkeys
 
 **Keyboard lighting, key remapping and macros for macOS and Windows — no vendor software, no Karabiner.**
@@ -27,18 +46,18 @@ Download the latest build from the [Releases](../../releases) page:
 
 Only download Emberkeys from this repository's Releases page.
 
-The interface is in Italian for now.
+The interface of this fork is in Brazilian Portuguese (the original is in Italian).
 
 ### Permissions (macOS)
 
 - Lighting and key remapping work without any permission.
 - **Macros** and **keys that light up when pressed** need one permission:
-  *System Settings → Privacy & Security → Accessibility*. Emberkeys asks for it with a button in the **Tasti** tab.
+  *System Settings → Privacy & Security → Accessibility*. Emberkeys asks for it with a button in the **Teclas** tab.
 
 ### Other RGB keyboards (OpenRGB)
 
 Emberkeys includes [OpenRGB](https://openrgb.org) (unmodified, GPL-2.0-or-later) and starts it in the background — no window, nothing to install.
-It drives every keyboard OpenRGB supports. You can turn it off in the **Tasti** tab.
+It drives every keyboard OpenRGB supports. You can turn it off in the **Teclas** tab.
 Keyboards that Emberkeys drives itself (the HyperX) are excluded from the bundled OpenRGB, so the two never fight over the same LEDs.
 If you already run your own OpenRGB with the SDK server enabled (port 6742), Emberkeys uses that one instead.
 The HyperX Alloy Origins 60 does not need OpenRGB.
