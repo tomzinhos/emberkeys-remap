@@ -129,6 +129,14 @@ function renderHeader() {
 $("#enabled").addEventListener("change", (e) => update((s) => (s.enabled = e.target.checked)));
 
 let keyEls = [];
+// a troca escolhida para uma tecla do HyperX, para o desenho mostrar o que ela faz de verdade
+function legendaTroca(id) {
+  if (!S) return "";
+  const k = S.keyboards.find((k) => k.lighting === "interno");
+  const cfg = k ? S.configs[k.id] : Object.values(S.configs).find((c) => (c.custom || []).length);
+  const t = ((cfg && cfg.custom) || []).find((c) => c.from === HID[id]);
+  return (t && (DESTINO.get(t.to) || [])[2]) || "";
+}
 function layoutKeyboard() {
   const wrap = $(".kb-wrap"), kb = $("#kb");
   const pad = 14, gap = 5;
@@ -137,15 +145,22 @@ function layoutKeyboard() {
   const bw = unit * 15 + pad * 2, bh = unit * 5 + pad * 2;
   Object.assign(kb.style, { width: bw + "px", height: bh + "px", left: (W - bw) / 2 + "px", top: (H - bh) / 2 + "px" });
   if (!keyEls.length) {
-    keyEls = LAYOUT.map(([id, lbl, sub]) => {
-      const legend = (t, cls) => h("span", { class: cls, html: t.startsWith("i:") ? icon(t.slice(2), cls === "lbl" ? 14 : 10) : "" }, t.startsWith("i:") ? null : t);
+    keyEls = LAYOUT.map(([id]) => {
       const el = h("div", { class: "key", "data-id": id },
         h("div", { class: "glow" }),
-        h("div", { class: "cap" }, h("div", { class: "tint" }), legend(lbl, "lbl"), sub ? legend(sub, "sub") : null));
+        h("div", { class: "cap" }, h("div", { class: "tint" })));
       kb.append(el);
       return el;
     });
   }
+  const legend = (t, cls) => h("span", { class: cls, html: t.startsWith("i:") ? icon(t.slice(2), cls === "lbl" ? 14 : 10) : "" }, t.startsWith("i:") ? null : t);
+  LAYOUT.forEach(([id, lbl, sub], i) => {
+    const troca = legendaTroca(id), el = keyEls[i];
+    if (el.dataset.troca === troca) return;
+    el.dataset.troca = troca;
+    el.querySelectorAll(".lbl, .sub").forEach((s) => s.remove());
+    el.querySelector(".cap").append(...(troca ? [legend(troca, "lbl")] : [legend(lbl, "lbl"), ...(sub ? [legend(sub, "sub")] : [])]));
+  });
   LAYOUT.forEach(([, , , x, y, w], i) => Object.assign(keyEls[i].style, {
     left: pad + x * unit + gap / 2 + "px", top: pad + y * unit + gap / 2 + "px",
     width: w * unit - gap + "px", height: unit - gap + "px",
@@ -301,26 +316,123 @@ const OPTIONS = [
 ];
 // salvataggio delle luci nella memoria interna della HyperX (3 profili)
 let onboardProfile = 1;
-function onboardBlock() {
+async function gravarNoTeclado(k) {
+  try {
+    await invoke("save_to_keyboard", { profile: onboardProfile, id: k.id });
+    S.light.onboardBusy = true;
+  } catch (e) {
+    S.light.onboardOk = false; S.light.onboardMessage = "Não foi possível gravar: " + e;
+  }
+  renderKeys();
+}
+function onboardBlock(k) {
   const busy = S.light.onboardBusy;
   const seg = h("div", { class: "seg", style: "width:150px" }, [1, 2, 3].map((p) =>
     h("button", { class: p === onboardProfile ? "on" : "", disabled: busy, title: "Perfil " + p,
       onclick: () => { onboardProfile = p; renderKeys(); } }, String(p))));
   const msg = busy ? "Salvando… não desconecte o teclado."
-    : S.light.onboardMessage || "Salva as cores que você vê agora (efeitos animados são salvos parados). Elas continuam acesas mesmo com o Emberkeys fechado ou em outro computador.";
+    : S.light.onboardMessage || "Grava as cores que você vê agora (efeitos animados ficam parados) e as trocas de teclas. Substitui as macros, trocas e luzes que estiverem nesse perfil.";
   return h("div", { class: "opt", style: "margin-top:6px" },
-    h("div", { class: "txt" }, h("b", {}, "Salvar as luzes no teclado"),
+    h("div", { class: "txt" }, h("b", {}, "Gravar luzes e trocas no teclado"),
       h("span", { style: S.light.onboardOk === false ? "color:var(--warn)" : "" }, msg)),
     seg,
-    h("button", { class: "btn accent", disabled: busy, onclick: async () => {
-        try {
-          await invoke("save_to_keyboard", { profile: onboardProfile });
-          S.light.onboardBusy = true;
-        } catch (e) {
-          S.light.onboardOk = false; S.light.onboardMessage = "Não foi possível salvar: " + e;
-        }
-        renderKeys();
-      } }, ic(busy ? "hourglass" : "layers", 14), busy ? "Salvando…" : "Salvar no perfil " + onboardProfile));
+    h("button", { class: "btn accent", disabled: busy, onclick: () => gravarNoTeclado(k) }, ic(busy ? "hourglass" : "layers", 14), busy ? "Salvando…" : "Gravar no perfil " + onboardProfile));
+}
+
+// ---------- trocar teclas (troca livre, uma tecla por outra) ----------
+const HID = {
+  Esc: 0x29, "1": 0x1E, "2": 0x1F, "3": 0x20, "4": 0x21, "5": 0x22, "6": 0x23, "7": 0x24, "8": 0x25, "9": 0x26, "0": 0x27, "-": 0x2D, "=": 0x2E, Backspace: 0x2A,
+  Tab: 0x2B, Q: 0x14, W: 0x1A, E: 0x08, R: 0x15, T: 0x17, Y: 0x1C, U: 0x18, I: 0x0C, O: 0x12, P: 0x13, "[": 0x2F, "]": 0x30, "\\": 0x31,
+  "Caps Lock": 0x39, A: 0x04, S: 0x16, D: 0x07, F: 0x09, G: 0x0A, H: 0x0B, J: 0x0D, K: 0x0E, L: 0x0F, ";": 0x33, "'": 0x34, Enter: 0x28,
+  "Left Shift": 0xE1, Z: 0x1D, X: 0x1B, C: 0x06, V: 0x19, B: 0x05, N: 0x11, M: 0x10, ",": 0x36, ".": 0x37, "/": 0x38, "Right Shift": 0xE5,
+  "Left Control": 0xE0, "Left Windows": 0xE3, "Left Alt": 0xE2, Space: 0x2C, "Right Alt": 0xE6, Menu: 0x65, "Right Control": 0xE4,
+};
+const NOME_TECLA = {
+  "Left Shift": "Shift da esquerda", "Right Shift": "Shift da direita", "Left Control": "Ctrl da esquerda", "Right Control": "Ctrl da direita",
+  "Left Windows": "Windows", "Left Alt": "Alt da esquerda", "Right Alt": "Alt da direita", Space: "Espaço",
+};
+const nomeTecla = (id) => NOME_TECLA[id] || id;
+const KB_PAGE = 0x700000000, CONSUMER_PAGE = 0xC00000000, APPLE_PAGE = 0xFF0100000000;
+// [uso HID, nome na lista, legenda curta na tecla]
+const kbd = (code, nome, curto) => [KB_PAGE + code, nome, curto || nome];
+const DESTINOS = [
+  ["Setinhas e navegação", [kbd(0x52, "↑ Seta para cima", "↑"), kbd(0x51, "↓ Seta para baixo", "↓"), kbd(0x50, "← Seta para a esquerda", "←"), kbd(0x4F, "→ Seta para a direita", "→"),
+    kbd(0x4C, "Delete (apaga à frente)", "Del"), kbd(0x4A, "Home"), kbd(0x4D, "End"), kbd(0x4B, "Page Up", "PgUp"), kbd(0x4E, "Page Down", "PgDn")]],
+  ["Símbolos (o segundo sai com Shift)", [["/", "?"], [";", ":"], [",", "<"], [".", ">"], ["'", '"'], ["[", "{"], ["]", "}"], ["\\", "|"], ["-", "_"], ["=", "+"]]
+    .map(([a, b]) => kbd(HID[a], a + "  e  " + b, a + " " + b))],
+  ["Modificadoras", [kbd(0xE3, "⌘ Command", "⌘"), kbd(0xE2, "⌥ Option", "⌥"), kbd(0xE0, "⌃ Control", "⌃"), kbd(0xE1, "⇧ Shift", "⇧"), kbd(0xE7, "⌘ Command direito", "⌘"), kbd(0xE6, "⌥ Option direito", "⌥"),
+    kbd(0x39, "Caps Lock", "Caps")]],
+  ["Som, música e brilho", [[CONSUMER_PAGE + 0xE9, "Aumentar volume", "Vol+"], [CONSUMER_PAGE + 0xEA, "Diminuir volume", "Vol−"], [CONSUMER_PAGE + 0xE2, "Sem som", "Mudo"],
+    [CONSUMER_PAGE + 0xCD, "Tocar / pausar", "Play"], [CONSUMER_PAGE + 0xB5, "Próxima música", "Próx"], [CONSUMER_PAGE + 0xB6, "Música anterior", "Ant"],
+    [CONSUMER_PAGE + 0x6F, "Aumentar brilho da tela", "Bri+"], [CONSUMER_PAGE + 0x70, "Diminuir brilho da tela", "Bri−"]]],
+  ["Mac", [[APPLE_PAGE + 0x10, "Mission Control", "MC"], [APPLE_PAGE + 0x01, "Spotlight", "Busca"]]],
+  ["Teclas F", Array.from({ length: 12 }, (_, i) => kbd(0x3A + i, "F" + (i + 1)))],
+  ["Outras", [kbd(0x29, "Esc"), kbd(0x2B, "Tab"), kbd(0x28, "Enter"), kbd(0x2A, "Backspace"), kbd(0x2C, "Espaço"), kbd(0x64, "Tecla < > (teclado europeu)", "< >")]],
+  ["Letras e números", LAYOUT.map(([id]) => id).filter((id) => /^[A-Z0-9]$/.test(id)).map((id) => kbd(HID[id], id))],
+];
+const DESTINO = new Map(DESTINOS.flatMap(([, l]) => l).map((d) => [d[0], d]));
+const SETINHAS = [["Right Shift", 0x52], ["Right Alt", 0x50], ["Menu", 0x51], ["Right Control", 0x4F]];
+let teclaSel = null;
+// letras, números e símbolos: o macOS só deixa trocar com Monitoramento de Entrada
+const presaNoMac = (id) => { const c = HID[id]; return !S.permissions.inputMonitoring && ((c >= 0x04 && c <= 0x27) || (c >= 0x2D && c <= 0x38)); };
+
+function remapCard(k, cfg) {
+  const lista = cfg.custom || [];
+  const gravadas = cfg.onboard || null, busy = S.light.onboardBusy;
+  const chave = (l) => JSON.stringify(l.map((c) => [c.from, c.to]).sort((a, b) => a[0] - b[0]));
+  const pendente = gravadas ? chave(gravadas) !== chave(lista) || !!cfg.onboardFn !== !!cfg.macFunctionKeys : lista.length > 0;
+  const presa = (id) => !gravadas && presaNoMac(id);
+  const troca = (id) => lista.find((c) => c.from === HID[id]);
+  const salvar = async (nova) => {
+    cfg.custom = nova; S.configs[k.id] = cfg;
+    renderKeys();
+    await invoke("set_keyboard_config", { id: k.id, config: cfg });
+  };
+  const definir = (pares) => salvar([...lista.filter((c) => !pares.some(([id]) => c.from === HID[id])),
+    ...pares.filter(([, to]) => to).map(([id, to]) => ({ from: HID[id], to }))]);
+  const teclas = LAYOUT.map(([id, lbl, , x, y, w]) => {
+    const t = troca(id), semTroca = !HID[id];
+    const legenda = t ? (DESTINO.get(t.to) || [0, "", "?"])[2] : lbl.startsWith("i:") ? ic(lbl.slice(2), 13) : lbl;
+    return h("button", { class: "rkey" + (t ? " changed" : "") + (presa(id) ? " locked" : "") + (teclaSel === id ? " sel" : ""), disabled: semTroca,
+      title: semTroca ? "O Mac não enxerga a tecla FN" : presa(id) ? nomeTecla(id) + ": o macOS não deixa trocar" : t ? nomeTecla(id) + " → " + (DESTINO.get(t.to) || [0, "?"])[1] : nomeTecla(id),
+      style: `left:${x / 15 * 100}%;top:${y * 20}%;width:${w / 15 * 100}%`,
+      onclick: () => { teclaSel = teclaSel === id ? null : id; renderKeys(); } }, h("span", {}, legenda));
+  });
+  const atual = teclaSel && troca(teclaSel);
+  const editor = teclaSel && presa(teclaSel)
+    ? h("div", { class: "row" }, h("b", {}, nomeTecla(teclaSel)),
+        h("span", { class: "hint grow", style: "color:var(--warn)" }, (atual ? "Esta troca não está valendo. " : "")
+          + "O macOS só deixa trocar letras, números e símbolos com a permissão Monitoramento de Entrada, que permite ao app ver o que você digita. As teclas claras são livres. Gravando no teclado, nada disso é preciso."),
+        atual ? h("button", { class: "btn small", onclick: () => definir([[teclaSel, 0]]) }, ic("x", 13), "Tirar esta troca") : null)
+    : teclaSel
+    ? h("div", { class: "row" }, h("b", {}, nomeTecla(teclaSel)), h("span", { class: "hint" }, "vira"),
+        h("select", { style: "min-width:240px", onchange: (e) => definir([[teclaSel, +e.target.value]]) },
+          h("option", { value: 0, selected: !atual }, "Normal (sem troca)"),
+          DESTINOS.map(([grupo, l]) => h("optgroup", { label: grupo }, l.map(([v, nome]) => h("option", { value: v, selected: !!atual && atual.to === v }, nome))))),
+        atual ? h("button", { class: "btn small", onclick: () => definir([[teclaSel, 0]]) }, ic("x", 13), "Voltar ao normal") : null)
+    : h("div", { class: "hint" }, "Clique numa tecla clara do desenho para escolher o que ela vira.");
+  const ativas = LAYOUT.filter(([id]) => troca(id) && !presa(id)).length;
+  const setinhasOn = SETINHAS.every(([id, c]) => (troca(id) || {}).to === KB_PAGE + c);
+  return h("div", { class: "card" },
+    h("h4", {}, ic("arrow-left-right"), "Trocar teclas", h("span", { class: "badge" }, k.name),
+      ativas ? h("span", { class: "badge accent" }, ativas === 1 ? "1 troca" : ativas + " trocas") : null,
+      lista.length > ativas ? h("span", { class: "badge", style: "color:var(--warn)" }, (lista.length - ativas) + " sem efeito") : null,
+      gravadas && !pendente ? h("span", { class: "badge accent" }, "gravadas no teclado") : null,
+      gravadas && pendente ? h("span", { class: "badge", style: "color:var(--warn)" }, "mudanças não gravadas") : null),
+    h("div", { class: "rkb" }, teclas),
+    editor,
+    h("div", { class: "row" },
+      h("button", { class: "btn small" + (setinhasOn ? " toggled" : ""), title: "Shift, Alt, Menu e Ctrl da direita viram ↑ ← ↓ →",
+        onclick: () => definir(SETINHAS.map(([id, c]) => [id, setinhasOn ? 0 : KB_PAGE + c])) }, "Setinhas à direita"),
+      lista.length ? h("button", { class: "btn small", onclick: () => { teclaSel = null; salvar([]); } }, ic("eraser", 13), "Desfazer todas") : null,
+      pendente || busy ? h("button", { class: "btn small accent", disabled: busy, onclick: () => gravarNoTeclado(k) },
+        ic(busy ? "hourglass" : "layers", 13), busy ? "Gravando…" : "Gravar no teclado") : null,
+      h("span", { class: "hint grow", style: S.light.onboardOk === false ? "color:var(--warn)" : "" },
+        busy ? "Gravando… não desconecte o teclado."
+        : S.light.onboardOk === false ? S.light.onboardMessage
+        : pendente ? "Grava as trocas e as cores no perfil " + onboardProfile + " do teclado, no lugar do que estiver lá. Valem em qualquer computador."
+        : gravadas ? "Ficam no teclado: valem em qualquer computador, com o Emberkeys fechado."
+        : "As trocas têm prioridade sobre as opções prontas abaixo.")));
 }
 
 function renderKeys() {
@@ -342,6 +454,7 @@ function renderKeys() {
   if (!ext.length) cards.push(h("div", { class: "empty" }, ic("cable", 34), "Conecte um teclado externo para configurar as teclas."));
   for (const k of ext) {
     const cfg = S.configs[k.id] || { macModifiers: false, macFunctionKeys: false, isoKeyOnRightControl: false, menuAsOption: false };
+    if (mac && k.lighting === "interno") cards.push(remapCard(k, cfg));
     cards.push(h("div", { class: "card" },
       h("h4", {}, ic("keyboard"), k.name, h("span", { class: "badge" }, k.connection),
         k.lighting ? h("span", { class: "badge ok" }, k.lighting === "interno" ? "luzes: driver Emberkeys" : "luzes: OpenRGB") : null),
@@ -350,8 +463,9 @@ function renderKeys() {
         h("input", { type: "checkbox", class: "switch", checked: !!cfg[key], onchange: async (e) => {
             cfg[key] = e.target.checked; S.configs[k.id] = cfg;
             await invoke("set_keyboard_config", { id: k.id, config: cfg });
+            renderKeys();
           } }))),
-      k.lighting === "interno" ? onboardBlock() : null));
+      k.lighting === "interno" ? onboardBlock(k) : null));
   }
   const orgbText = !S.general.openrgbBuiltin && !S.light.openrgbRunning
     ? "Desligado. Ative se usar um teclado RGB de outra marca. O HyperX Alloy Origins 60 não precisa dele."
@@ -448,8 +562,11 @@ function renderAll() {
 async function poll() {
   try {
     const n = await invoke("get_state");
-    const changed = JSON.stringify([n.keyboards, n.light, n.permissions, n.profiles]) !==
-      JSON.stringify([S.keyboards, S.light, S.permissions, S.profiles]);
+    // trocas já gravadas na memória do teclado (o resto da configuração quem manda é a tela)
+    const gravadas = (c) => Object.entries(c).map(([id, k]) => [id, k.onboard || null, !!k.onboardFn]);
+    const changed = JSON.stringify([n.keyboards, n.light, n.permissions, n.profiles, gravadas(n.configs)]) !==
+      JSON.stringify([S.keyboards, S.light, S.permissions, S.profiles, gravadas(S.configs)]);
+    for (const [id, k] of Object.entries(n.configs)) S.configs[id] = { ...(S.configs[id] || k), onboard: k.onboard, onboardFn: k.onboardFn };
     // l'interruttore nell'icona della barra dei menu può cambiare "enabled"
     const enabledChanged = n.settings.enabled !== settings.enabled;
     S = { ...n, macros: S.macros, configs: S.configs };
@@ -457,7 +574,7 @@ async function poll() {
     if (changed || enabledChanged) {
       renderHeader(); renderSidebar();
       if (tab === "keys") renderKeys();
-      if (tab === "light") renderColumns();
+      if (tab === "light") { renderColumns(); layoutKeyboard(); }
     }
   } catch (_) {}
   setTimeout(poll, 1500);

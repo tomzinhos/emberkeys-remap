@@ -142,6 +142,38 @@ pub struct KeyboardConfig {
     /// il tasto Menu diventa Opzione destro (Alt Gr su Windows)
     #[serde(default)]
     pub menu_as_option: bool,
+    /// trocas livres escolhidas pelo usuário, uma tecla por outra (só macOS)
+    #[serde(default)]
+    pub custom: Vec<CustomRemap>,
+    /// trocas gravadas na memória do teclado: se existe, quem troca é o teclado e não o Mac
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub onboard: Option<Vec<CustomRemap>>,
+    /// FN+números (brilho, música, volume…) também gravadas no teclado
+    #[serde(default)]
+    pub onboard_fn: bool,
+}
+
+/// Teclas F como no Mac: (código HID da tecla F, uso HID que ela passa a enviar).
+pub const MAC_FUNCTION_KEYS: [(u64, u64); 11] = [
+    (0x3A, 0xC_0000_0070),    // F1 brilho -
+    (0x3B, 0xC_0000_006F),    // F2 brilho +
+    (0x3C, 0xFF01_0000_0010), // F3 Mission Control
+    (0x3D, 0xFF01_0000_0001), // F4 Spotlight
+    (0x3E, 0xC_0000_00CF),    // F5 ditado
+    (0x40, 0xC_0000_00B6),    // F7 música anterior
+    (0x41, 0xC_0000_00CD),    // F8 tocar / pausar
+    (0x42, 0xC_0000_00B5),    // F9 próxima música
+    (0x43, 0xC_0000_00E2),    // F10 sem som
+    (0x44, 0xC_0000_00EA),    // F11 volume -
+    (0x45, 0xC_0000_00E9),    // F12 volume +
+];
+
+#[derive(Clone, Debug, Serialize, Deserialize, PartialEq)]
+pub struct CustomRemap {
+    /// código HID da tecla física (página 7)
+    pub from: u64,
+    /// uso HID completo (página << 32 | código) que ela passa a enviar
+    pub to: u64,
 }
 
 /// chiave: "vid:pid" in esadecimale, es. "03f0:0c8e"
@@ -155,7 +187,7 @@ pub fn load_keyboard_configs() -> KeyboardConfigs {
     let mut c = KeyboardConfigs::new();
     c.insert(
         "03f0:0c8e".into(),
-        KeyboardConfig { mac_modifiers: true, mac_function_keys: true, iso_key_on_right_control: true, menu_as_option: true },
+        KeyboardConfig { mac_modifiers: true, mac_function_keys: true, iso_key_on_right_control: true, menu_as_option: true, custom: vec![], onboard: None, onboard_fn: false },
     );
     c
 }

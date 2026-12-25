@@ -153,6 +153,8 @@ pub use imp::Device;
 /// Protocollo ricavato da una cattura USB di NGENUITY: vedi docs/hyperx-onboard-protocol.md.
 pub mod onboard {
     use super::{Device, LED_COUNT};
+    use crate::model::LAYOUT;
+    use crate::store::{KeyboardConfig, MAC_FUNCTION_KEYS};
     use std::time::{Duration, Instant};
 
     const COMMIT: u8 = 0x02;
@@ -243,8 +245,107 @@ pub mod onboard {
         0xFE, 0xB5, 0x48, 0x6A, 0x7B, 0x44, 0xF0, 0x44, 0xA0, 0x64, 0xF3, 0x69, 0xBE, 0x67, 0xD0, 0x75,
     ];
 
+    /// Tabela de teclas do perfil: 144 posições de 8 bytes (18 pacotes) e um pacote com a assinatura.
+    /// Tecla: [02, modificadoras, uso, 0]; som e brilho: [03, uso baixo, uso alto, 0]; zeros = normal.
+    /// As posições com a tecla FN apertada ficam 72 adiante.
+    pub fn key_table(config: &KeyboardConfig) -> Result<Vec<[u8; 64]>, String> {
+        let mut table = vec![[0u8; 64]; 19];
+        let mut put = |slot: usize, code: [u8; 4]| table[slot / 8][slot % 8 * 8..slot % 8 * 8 + 4].copy_from_slice(&code);
+        if config.mac_function_keys {
+            for (f, to) in MAC_FUNCTION_KEYS {
+                // FN+1 (posição 2) é F1 (0x3A), e assim por diante até FN+= (posição 13), F12
+                put(72 + (f - 0x3A) as usize + 2, action(to)?);
+            }
+        }
+        for c in &config.custom {
+            // a posição é o número do LED da tecla (na barra de espaço, o do meio)
+            let slot = LAYOUT
+                .iter()
+                .find(|k| k.hid != 0 && k.hid as u64 == c.from)
+                .and_then(|k| k.hyperx.get(k.hyperx.len() / 2))
+                .ok_or("há uma troca numa tecla que este teclado não tem")?;
+            put(*slot, action(c.to)?);
+        }
+        table[18] = signed(table[18]);
+        Ok(table)
+    }
+
+    fn action(to: u64) -> Result<[u8; 4], String> {
+        let usage = (to & 0xFFFF) as u16;
+        Ok(match (to >> 32, usage) {
+            (0x07, 0xE0..=0xE7) => [2, 1 << (usage - 0xE0), 0, 0],
+            (0x07, 0x04..=0xDF) => [2, 0, usage as u8, 0],
+            (0x0C, 1..=0x2FF) => [3, usage as u8, (usage >> 8) as u8, 0],
+            // o teclado não tem estas duas: manda o atalho padrão do Mac
+            (0xFF01, 0x10) => [2, 0x01, 0x52, 0], // Mission Control: Ctrl+seta para cima
+            (0xFF01, 0x01) => [2, 0x08, 0x2C, 0], // Spotlight: Command+Espaço
+            _ => return Err("há uma troca que o teclado não sabe fazer".into()),
+        })
+    }
+
+    #[cfg(test)]
+    mod tests {
+        use super::*;
+        use crate::store::CustomRemap;
+
+        fn tabela(custom: &[CustomRemap]) -> Result<Vec<[u8; 64]>, String> {
+            key_table(&KeyboardConfig { custom: custom.to_vec(), ..Default::default() })
+        }
+
+        #[test]
+        fn fn_mais_numeros_ficam_na_camada_fn() {
+            let flat = key_table(&KeyboardConfig { mac_function_keys: true, ..Default::default() }).unwrap().concat();
+            let at = |slot: usize| flat[slot * 8..slot * 8 + 4].to_vec();
+            assert_eq!(at(74), [3, 0x70, 0, 0]); // FN+1 brilho -
+            assert_eq!(at(76), [2, 1, 0x52, 0]); // FN+3 Mission Control
+            assert_eq!(at(77), [2, 8, 0x2C, 0]); // FN+4 Spotlight
+            assert_eq!(at(79), [0, 0, 0, 0]); // FN+6 continua F6
+            assert_eq!(at(81), [3, 0xCD, 0, 0]); // FN+8 tocar / pausar
+            assert_eq!(at(85), [3, 0xE9, 0, 0]); // FN+= volume +
+            assert!(flat[..74 * 8].iter().chain(&flat[86 * 8..1152]).all(|b| *b == 0));
+        }
+
+        fn troca(from: u64, to: u64) -> CustomRemap {
+            CustomRemap { from, to }
+        }
+
+        #[test]
+        fn sem_trocas_e_igual_a_captura_do_ngenuity() {
+            let t = tabela(&[]).unwrap();
+            assert_eq!(t.len(), 19);
+            assert!(t[..18].iter().all(|p| *p == [0u8; 64]));
+            assert_eq!(t[18], signed([0u8; 64]));
+        }
+
+        #[test]
+        fn cada_troca_vai_para_a_posicao_certa() {
+            let kb = 0x7_0000_0000;
+            let t = tabela(&[
+                troca(0x31, kb | 0x38), troca(0x38, kb | 0x52), troca(0xE6, kb | 0x50), troca(0x65, kb | 0x51),
+                troca(0xE4, kb | 0x4F), troca(0x2C, kb | 0xE3), troca(0x39, 0xC_0000_00E9),
+            ]).unwrap();
+            let flat = t.concat();
+            let at = |slot: usize| flat[slot * 8..slot * 8 + 8].to_vec();
+            assert_eq!(at(29), [2, 0, 0x38, 0, 0, 0, 0, 0]);
+            assert_eq!(at(55), [2, 0, 0x52, 0, 0, 0, 0, 0]);
+            assert_eq!(at(64), [2, 0, 0x50, 0, 0, 0, 0, 0]);
+            assert_eq!(at(65), [2, 0, 0x51, 0, 0, 0, 0, 0]);
+            assert_eq!(at(66), [2, 0, 0x4F, 0, 0, 0, 0, 0]);
+            assert_eq!(at(62), [2, 8, 0, 0, 0, 0, 0, 0]);
+            assert_eq!(at(30), [3, 0xE9, 0, 0, 0, 0, 0, 0]);
+            assert_eq!(flat[..1152].iter().filter(|b| **b != 0).count(), 14);
+        }
+
+        #[test]
+        fn recusa_o_que_o_teclado_nao_sabe_fazer() {
+            assert!(tabela(&[troca(0x31, 0xFF01_0000_0099)]).is_err());
+            assert!(tabela(&[troca(0, 0x7_0000_0004)]).is_err());
+        }
+    }
+
     /// Salva i colori fissi per tasto nel profilo interno `profile` (1..=3), che diventa quello attivo.
-    pub fn save(dev: &mut Device, profile: u8, colors: &[[u8; 3]; LED_COUNT]) -> Result<(), String> {
+    pub fn save(dev: &mut Device, profile: u8, colors: &[[u8; 3]; LED_COUNT], config: &KeyboardConfig) -> Result<(), String> {
+        let keys = key_table(config)?;
         if !(1..=3).contains(&profile) {
             return Err("perfil inválido".into());
         }
@@ -286,9 +387,7 @@ pub mod onboard {
         write_block(dev, hi | 0x07, &[settings(index)])?;
         write_block(dev, 0x57, &[settings(index)])?;
 
-        // 5. tabella tasti/macro del profilo: vuota
-        let mut keys = vec![[0u8; 64]; 19];
-        keys[18] = signed([0u8; 64]);
+        // 5. tabella tasti del profilo, con le rimappature
         write_block(dev, hi | 0x01, &keys)?;
 
         // 6. chiusura (numero di profili)

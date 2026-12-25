@@ -75,12 +75,24 @@ pub fn start(keys: Arc<KeyShared>, light: Arc<Shared>) {
             if changed {
                 *keys.keyboards.write() = found.clone();
             }
+            if let Some((id, saved)) = light.onboard_done.lock().take() {
+                let mut c = keys.configs.write();
+                let k = c.entry(id).or_default();
+                k.onboard = Some(saved.custom);
+                k.onboard_fn = saved.mac_function_keys;
+                crate::store::save("keyboards.json", &*c);
+                drop(c);
+                keys.mark_dirty();
+            }
             let dirty = std::mem::replace(&mut *keys.dirty.write(), false);
             if changed || dirty {
                 platform::apply_remaps(&keys.configs.read(), &found);
             }
             let mut p = platform::permissions();
             p.listening = keys.permissions.read().listening;
+            if p.input_monitoring != keys.permissions.read().input_monitoring {
+                keys.mark_dirty(); // a permissão mudou: reaplicar as trocas
+            }
             *keys.permissions.write() = p;
             std::thread::sleep(Duration::from_secs(2));
         })

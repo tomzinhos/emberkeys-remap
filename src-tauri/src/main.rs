@@ -73,10 +73,12 @@ fn set_openrgb_builtin(app: State<App>, enabled: bool) {
 }
 
 #[tauri::command]
-fn save_to_keyboard(app: State<App>, profile: u8) -> Result<(), String> {
+fn save_to_keyboard(app: State<App>, profile: u8, id: String) -> Result<(), String> {
     if !(1..=3).contains(&profile) {
         return Err("perfil inválido".into());
     }
+    let config = app.keys.configs.read().get(&id).cloned().unwrap_or_default();
+    lighting::hyperx::onboard::key_table(&config)?; // recusa antes de tocar no teclado
     let mut st = app.light.status.write();
     if st.onboard_busy {
         return Err("já está salvando".into());
@@ -85,7 +87,7 @@ fn save_to_keyboard(app: State<App>, profile: u8) -> Result<(), String> {
     st.onboard_ok = None;
     st.onboard_message = None;
     drop(st);
-    *app.light.onboard_request.lock() = Some(profile);
+    *app.light.onboard_request.lock() = Some((profile, id, config));
     Ok(())
 }
 
@@ -136,8 +138,11 @@ fn set_macros(app: State<App>, macros: Vec<Macro>) {
 }
 
 #[tauri::command]
-fn set_keyboard_config(app: State<App>, id: String, config: KeyboardConfig) {
+fn set_keyboard_config(app: State<App>, id: String, mut config: KeyboardConfig) {
     let mut c = app.keys.configs.write();
+    // só a gravação no teclado muda estes dois
+    config.onboard = c.get(&id).and_then(|k| k.onboard.clone());
+    config.onboard_fn = c.get(&id).is_some_and(|k| k.onboard_fn);
     c.insert(id, config);
     store::save("keyboards.json", &*c);
     drop(c);
@@ -235,8 +240,12 @@ fn main() {
             let menu = Menu::with_items(app, &[&open, &toggle, &sep, &quit])?;
             let l2 = light.clone();
             let toggle2 = toggle.clone();
+            // no Mac, desenho de uma cor só, que o sistema pinta como os outros ícones da barra
+            let mac = cfg!(target_os = "macos");
+            let tray_icon = if mac { tauri::include_image!("icons/tray.png") } else { app.default_window_icon().unwrap().clone() };
             TrayIconBuilder::with_id("tray")
-                .icon(app.default_window_icon().unwrap().clone())
+                .icon(tray_icon)
+                .icon_as_template(mac)
                 .tooltip("Emberkeys")
                 .menu(&menu)
                 .on_menu_event(move |app, ev| match ev.id().as_ref() {

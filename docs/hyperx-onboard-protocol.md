@@ -154,6 +154,7 @@ Esempio (profilo 3, primo pacchetto):
 * **Impostazioni profilo (`0x?7`) / `0x57` / `0x67`**: 1 pacchetto, byte0 = indice,
   byte12 = `FF` (luminosità?), byte16 = `01` (abilitato?), firma `AA55`.
 * **Tabella da 19 pacchetti (`0x?1`)**: sempre zero (nessuna macro né rimappatura).
+  *(Nota deste fork: é a tabela de teclas; o formato está em [`trocas-de-teclas.md`](trocas-de-teclas.md).)*
   All'avvio NGENUITY scrive anche `0x51` con 19 pacchetti a zero.
 * **Info dispositivo (`0x05`, lettura)**:
   `40 00 00 00 00 30 00 00 F0 03 00 00 8E 0C 00 00 00 07 21 00 00 00 00 00 26 …`

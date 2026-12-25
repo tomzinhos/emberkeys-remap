@@ -4,7 +4,7 @@
 use super::{find_macro, is_text, site_url, KeyShared, Permissions};
 use crate::devices::Keyboard;
 use crate::lighting::Shared;
-use crate::store::{KeyboardConfig, KeyboardConfigs, Macro, MacroAction};
+use crate::store::{KeyboardConfig, KeyboardConfigs, Macro, MacroAction, MAC_FUNCTION_KEYS};
 use core_foundation::runloop::{kCFRunLoopCommonModes, CFRunLoop};
 use core_graphics::event::{
     CGEvent, CGEventFlags, CGEventTap, CGEventTapLocation, CGEventTapOptions, CGEventTapPlacement, CGEventType,
@@ -27,7 +27,7 @@ extern "C" {
 /// Basta il permesso Accessibilità: copre sia le macro sia i tasti che si illuminano.
 pub fn permissions() -> Permissions {
     let ax = unsafe { AXIsProcessTrusted() };
-    Permissions { accessibility: ax, input_monitoring: ax, listening: false }
+    Permissions { accessibility: ax, input_monitoring: input_monitoring(), listening: false }
 }
 
 pub fn open_privacy(_which: &str) {
@@ -66,29 +66,100 @@ fn mapping(c: &KeyboardConfig) -> Vec<(u64, u64)> {
     if c.iso_key_on_right_control {
         m.push((KB | 0xE4, KB | 0x64)); // Ctrl destro -> tasto < >
     }
-    if c.mac_function_keys {
-        m.push((KB | 0x3A, CONSUMER | 0x70)); // F1 luminosità -
-        m.push((KB | 0x3B, CONSUMER | 0x6F)); // F2 luminosità +
-        m.push((KB | 0x3C, APPLE | 0x10)); // F3 Mission Control
-        m.push((KB | 0x3D, APPLE | 0x01)); // F4 Spotlight
-        m.push((KB | 0x3E, CONSUMER | 0xCF)); // F5 dettatura
-        m.push((KB | 0x40, CONSUMER | 0xB6)); // F7 brano precedente
-        m.push((KB | 0x41, CONSUMER | 0xCD)); // F8 play/pausa
-        m.push((KB | 0x42, CONSUMER | 0xB5)); // F9 brano successivo
-        m.push((KB | 0x43, CONSUMER | 0xE2)); // F10 muto
-        m.push((KB | 0x44, CONSUMER | 0xEA)); // F11 volume -
-        m.push((KB | 0x45, CONSUMER | 0xE9)); // F12 volume +
+    // (gravadas no teclado, FN+números já saem como brilho, música e volume)
+    if c.mac_function_keys && !(c.onboard.is_some() && c.onboard_fn) {
+        m.extend(MAC_FUNCTION_KEYS.iter().map(|(f, to)| (KB | f, *to)));
+    }
+    // trocas livres: valem mais que as opções prontas acima
+    // (gravadas no teclado, já chegam trocadas: repetir aqui trocaria duas vezes)
+    let custom: &[_] = if c.onboard.is_some() { &[] } else { &c.custom };
+    for c in custom {
+        let page = c.to & !0xFFFF;
+        if !(0x04..=0xE7).contains(&c.from) || ![KB, CONSUMER, APPLE].contains(&page) {
+            continue;
+        }
+        let src = KB | c.from;
+        m.retain(|(s, _)| *s != src);
+        m.push((src, c.to));
     }
     m
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::store::CustomRemap;
+
+    #[test]
+    fn troca_livre_vale_mais_que_opcao_pronta() {
+        let c = KeyboardConfig { menu_as_option: true, custom: vec![CustomRemap { from: 0x65, to: KB | 0x51 }], ..Default::default() };
+        assert_eq!(mapping(&c), vec![(KB | 0x65, KB | 0x51)]);
+    }
+
+    #[test]
+    fn trocas_gravadas_no_teclado_nao_se_repetem_no_mac() {
+        let l = vec![CustomRemap { from: 0x31, to: KB | 0x38 }, CustomRemap { from: 0x38, to: KB | 0x52 }];
+        let mut c = KeyboardConfig { custom: l.clone(), ..Default::default() };
+        assert_eq!(mapping(&c).len(), 2);
+        c.onboard = Some(l);
+        assert!(mapping(&c).is_empty());
+        c.mac_function_keys = true;
+        assert_eq!(mapping(&c).len(), 11);
+        assert!(mapping(&c).contains(&(KB | 0x3A, CONSUMER | 0x70)) && mapping(&c).contains(&(KB | 0x45, CONSUMER | 0xE9)));
+        c.onboard_fn = true;
+        assert!(mapping(&c).is_empty());
+    }
+
+    #[test]
+    fn ultima_troca_da_mesma_tecla_vence_e_invalidas_sao_ignoradas() {
+        let c = KeyboardConfig {
+            custom: vec![
+                CustomRemap { from: 0xE5, to: KB | 0x04 },
+                CustomRemap { from: 0xE5, to: KB | 0x52 },
+                CustomRemap { from: 0, to: KB | 0x52 },
+                CustomRemap { from: 0x04, to: 0x52 },
+            ],
+            ..Default::default()
+        };
+        assert_eq!(mapping(&c), vec![(KB | 0xE5, KB | 0x52)]);
+    }
+
+    #[test]
+    fn separa_teclas_livres_das_bloqueadas() {
+        for livre in [0x28, 0x29, 0x2A, 0x2B, 0x2C, 0x39, 0x3A, 0x45, 0x65, 0xE0, 0xE1, 0xE2, 0xE3, 0xE4, 0xE5, 0xE6] {
+            assert!(!needs_permission(KB | livre), "{livre:#x}");
+        }
+        for presa in [0x04, 0x1D, 0x1E, 0x27, 0x2D, 0x2E, 0x2F, 0x30, 0x31, 0x33, 0x34, 0x36, 0x37, 0x38] {
+            assert!(needs_permission(KB | presa), "{presa:#x}");
+        }
+    }
+
+    #[test]
+    fn configuracao_antiga_continua_abrindo() {
+        let c: KeyboardConfig = serde_json::from_str(r#"{"macModifiers":false,"macFunctionKeys":true,"isoKeyOnRightControl":false,"menuAsOption":true}"#).unwrap();
+        assert!(c.custom.is_empty() && c.menu_as_option && c.mac_function_keys);
+    }
+}
+
+/// Teclas que o macOS só deixa trocar com Monitoramento de Entrada: letras, números e símbolos.
+fn needs_permission(src: u64) -> bool {
+    matches!(src & 0xFFFF, 0x04..=0x27 | 0x2D..=0x38)
+}
+
+#[link(name = "IOKit", kind = "framework")]
+extern "C" {
+    fn IOHIDCheckAccess(request: u32) -> u32;
+}
+
+/// Só consulta a permissão, nunca a pede.
+fn input_monitoring() -> bool {
+    unsafe { IOHIDCheckAccess(1) == 0 } // 1 = ouvir eventos, 0 = concedida
 }
 
 pub fn apply_remaps(configs: &KeyboardConfigs, keyboards: &[Keyboard]) {
     for k in keyboards.iter().filter(|k| !k.built_in) {
         let cfg = configs.get(&k.id).cloned().unwrap_or_default();
-        let list: Vec<String> = mapping(&cfg)
-            .into_iter()
-            .map(|(s, d)| format!(r#"{{"HIDKeyboardModifierMappingSrc":{s},"HIDKeyboardModifierMappingDst":{d}}}"#))
-            .collect();
+        let list = mapping(&cfg);
         if cfg.mac_modifiers {
             // toglie l'eventuale scambio fatto da Impostazioni di Sistema (altrimenti si annullerebbero)
             let _ = Command::new("defaults")
@@ -96,17 +167,30 @@ pub fn apply_remaps(configs: &KeyboardConfigs, keyboards: &[Keyboard]) {
                 .stderr(Stdio::null())
                 .status();
         }
-        let _ = Command::new("/usr/bin/hidutil")
-            .args([
-                "property",
-                "--matching",
-                &format!(r#"{{"VendorID":{},"ProductID":{}}}"#, k.vid, k.pid),
-                "--set",
-                &format!(r#"{{"UserKeyMapping":[{}]}}"#, list.join(",")),
-            ])
-            .stdout(Stdio::null())
-            .stderr(Stdio::null())
-            .status();
+        let matching = format!(r#"{{"VendorID":{},"ProductID":{}}}"#, k.vid, k.pid);
+        let set = |pairs: &[(u64, u64)]| {
+            let items = pairs
+                .iter()
+                .map(|(s, d)| format!(r#"{{"HIDKeyboardModifierMappingSrc":{s},"HIDKeyboardModifierMappingDst":{d}}}"#))
+                .collect::<Vec<_>>()
+                .join(",");
+            let ok = Command::new("/usr/bin/hidutil")
+                .args(["property", "--matching", &matching, "--set", &format!(r#"{{"UserKeyMapping":[{items}]}}"#)])
+                .stdout(Stdio::null())
+                .stderr(Stdio::null())
+                .status()
+                .is_ok_and(|s| s.success());
+            if !ok {
+                crate::store::log(&format!("hidutil: falha ao aplicar as trocas em {}", k.id));
+            }
+        };
+        // sem Monitoramento de Entrada, o macOS recusa em silêncio a lista inteira se houver
+        // uma única letra, número ou símbolo: primeiro só as teclas livres, depois a completa
+        let free: Vec<(u64, u64)> = list.iter().copied().filter(|(s, _)| !needs_permission(*s)).collect();
+        set(&free);
+        if free.len() != list.len() && input_monitoring() {
+            set(&list);
+        }
     }
 }
 

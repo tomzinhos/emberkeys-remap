@@ -7,6 +7,7 @@ pub mod openrgb_host;
 
 use crate::devices::INTERNAL;
 use crate::model::{key_center, LightSettings, Press, LAYOUT, LAYOUT_H, LAYOUT_W};
+use crate::store::KeyboardConfig;
 use parking_lot::{Mutex, RwLock};
 use serde::Serialize;
 use std::sync::Arc;
@@ -37,7 +38,10 @@ pub struct Shared {
     pub preview: RwLock<Vec<Vec<[u8; 3]>>>,
     pub start: Instant,
     /// profilo interno (1..=3) in cui salvare le luci attuali, chiesto dall'interfaccia
-    pub onboard_request: Mutex<Option<u8>>,
+    /// (perfil, teclado, configuração das teclas)
+    pub onboard_request: Mutex<Option<(u8, String, KeyboardConfig)>>,
+    /// teclado e configuração da última gravação que deu certo, para o motor das teclas
+    pub onboard_done: Mutex<Option<(String, KeyboardConfig)>>,
 }
 
 impl Shared {
@@ -49,6 +53,7 @@ impl Shared {
             preview: RwLock::new(LAYOUT.iter().map(|k| vec![[0, 0, 0]; k.hyperx.len().max(1)]).collect()),
             start: Instant::now(),
             onboard_request: Mutex::new(None),
+            onboard_done: Mutex::new(None),
         })
     }
     pub fn now(&self) -> f64 {
@@ -95,13 +100,14 @@ fn save_onboard(
     device: &mut Option<(hyperx::Device, &'static str)>,
     profile: u8,
     colors: &[[u8; 3]; hyperx::LED_COUNT],
+    config: &KeyboardConfig,
 ) -> Result<(), String> {
     if let Some((dev, _)) = device.as_mut() {
-        return hyperx::onboard::save(dev, profile, colors);
+        return hyperx::onboard::save(dev, profile, colors, config);
     }
     for m in INTERNAL {
         if let Some(mut d) = hyperx::Device::open(m.vid, m.pid) {
-            return hyperx::onboard::save(&mut d, profile, colors);
+            return hyperx::onboard::save(&mut d, profile, colors, config);
         }
     }
     Err("HyperX Alloy Origins 60 não conectado".into())
@@ -135,7 +141,8 @@ fn run(shared: Arc<Shared>) {
 
         // salvataggio nella memoria interna: colori dell'effetto in questo istante,
         // senza i tasti premuti; il motore si ferma finché non ha finito
-        if let Some(profile) = shared.onboard_request.lock().take() {
+        let request = shared.onboard_request.lock().take();
+        if let Some((profile, id, config)) = request {
             let mut still = [[0u8; 3]; hyperx::LED_COUNT];
             for (i, k) in LAYOUT.iter().enumerate() {
                 for (j, (x, y)) in led_positions(i).into_iter().enumerate() {
@@ -144,12 +151,15 @@ fn run(shared: Arc<Shared>) {
                     }
                 }
             }
-            let result = save_onboard(&mut device, profile, &still);
+            let result = save_onboard(&mut device, profile, &still, &config);
+            if result.is_ok() {
+                *shared.onboard_done.lock() = Some((id, config));
+            }
             let mut st = shared.status.write();
             st.onboard_busy = false;
             st.onboard_ok = Some(result.is_ok());
             st.onboard_message = Some(match &result {
-                Ok(()) => format!("Salvo no perfil {profile} do teclado."),
+                Ok(()) => format!("Cores e trocas gravadas no perfil {profile} do teclado."),
                 Err(e) => format!("Não foi possível salvar: {e}."),
             });
             if let Err(e) = &result {

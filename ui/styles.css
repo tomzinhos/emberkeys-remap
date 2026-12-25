@@ -135,3 +135,14 @@ input[type=range] { flex: 1; accent-color: var(--accent); }
 .popover .title { color: var(--soft); font-size: 11px; padding: 4px 8px; font-weight: 600; }
 
 @media (prefers-reduced-motion: reduce) { .switch, .switch::after { transition: none; } }
+
+/* trocar teclas */
+.rkb { position: relative; height: 200px; width: 100%; max-width: 760px; align-self: center; flex: none; }
+.rkey { position: absolute; height: 20%; padding: 2px; border: 0; background: none; cursor: pointer; font-size: 12px; font-weight: 600; }
+.rkey span { height: 100%; width: 100%; display: grid; place-items: center; border-radius: 6px; background: rgba(255,255,255,.07); border: 1px solid var(--line); overflow: hidden; white-space: nowrap; }
+.rkey:hover:not(:disabled) span { background: rgba(255,255,255,.13); }
+.rkey:disabled { cursor: not-allowed; opacity: .35; }
+.rkey.changed span { background: var(--accent-soft); color: var(--accent); }
+.rkey.sel span { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
+.rkey.locked span { opacity: .4; }
+.rkey.locked.changed span { opacity: .75; background: none; border-style: dashed; color: var(--warn); }
