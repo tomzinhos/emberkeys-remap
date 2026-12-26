@@ -1,4 +1,4 @@
-# Mudanças em relação ao Emberkeys v2.1.0
+# Emberkeys Remap: mudanças em relação ao Emberkeys v2.1.0
 
 Fork não oficial do [Emberkeys](https://github.com/ivan-pc630/Emberkeys), de ivan-pc630. Todas as mudanças são de 25/12/2026.
 

@@ -1,58 +1,95 @@
-# Emberkeys pt-BR: troque as teclas do HyperX no Mac e grave no próprio teclado
+# Emberkeys Remap: remap your HyperX keyboard on Mac, saved to the keyboard itself
 
-O **HyperX Alloy Origins 60** não tem programa oficial para Mac. Esta versão do Emberkeys troca as teclas dele, grava tudo **na memória do teclado** e está em português do Brasil.
+HyperX offers no Mac software for the **HyperX Alloy Origins 60**. This fork of [Emberkeys](https://github.com/ivan-pc630/Emberkeys) lets you turn its keys into other keys and stores the result **in the keyboard's onboard memory**.
 
-Você configura uma vez. Depois funciona com o app fechado e sem permissões do macOS.
+Set it up once. After that it works with the app closed and without any macOS permission.
 
-## O que esta versão tem a mais
+> 🌐 The app's interface is in **Brazilian Portuguese**. [Leia em português](#português).
 
-| | Emberkeys v2.1.0 | Esta versão |
+## What this fork adds
+
+| | Emberkeys v2.1.0 | Emberkeys Remap |
 |---|---|---|
-| **Trocar teclas** | 4 opções prontas | qualquer tecla por outra, clicando no desenho do teclado (menos a FN) |
-| **Onde a troca fica** | no Mac, enquanto o app estiver em uso | também na memória do teclado |
-| **FN + números** (brilho, música, volume) | feito pelo Mac | também gravado no teclado |
-| **Trocas que o macOS recusa** | falham sem aviso | aparecem na tela, e as outras continuam valendo |
-| **Desenho na aba Iluminação** | teclas originais | mostra as suas trocas |
-| **Ícone na barra do Mac** | colorido | discreto, de uma cor só |
-| **Idioma** | italiano | português do Brasil |
+| **Key remapping** | 4 ready-made options | any key to another one, by clicking it on a drawing of the keyboard (except FN) |
+| **Where remaps live** | in macOS, while the app is in use | also in the keyboard's onboard memory |
+| **FN + numbers** (brightness, media, volume) | done by macOS | also stored in the keyboard |
+| **Remaps that macOS rejects** | fail silently | shown in the app, and the others keep working |
+| **Lighting tab** | original key labels | shows your remapped keys |
+| **Mac menu bar icon** | color | discreet, single color |
+| **Interface** | Italian | Brazilian Portuguese |
 
-No caminho, também documentamos:
+## How to use
 
-- **por que o `hidutil` ignora trocas sem avisar**, com as 60 teclas testadas uma a uma;
-- **o formato da tabela de teclas** gravada no Alloy Origins 60, testado num teclado de verdade.
+For the **HyperX Alloy Origins 60**, on a Mac:
 
-Está tudo no [guia técnico](docs/trocas-de-teclas.md) e na [lista de mudanças](MUDANCAS.md).
+1. [Build the app from source](#build-from-source). There is no ready-made download of this fork yet.
+2. Open the **Teclas** (Keys) tab and click a key on the drawing.
+3. Choose what it becomes: arrows, symbols, volume, brightness, letters…
+4. Click **Gravar no teclado** (Save to keyboard).
 
-> **Versão modificada, não oficial.** É um fork do [Emberkeys](https://github.com/ivan-pc630/Emberkeys) v2.1.0, criado por [ivan-pc630](https://github.com/ivan-pc630), e foi modificado em 25/12/2026.
->
-> - **Créditos:** o app, o driver das luzes e a base da gravação no teclado são do autor original. O formato da tabela de teclas veio dos projetos citados em [Credits](#credits). As mudanças foram feitas com ajuda do Claude.
-> - **Licença:** GPL-3.0-or-later, a mesma do original. Veja [LICENSE](LICENSE). Sem nenhuma garantia.
-> - **Download:** aqui há só o código-fonte. O app oficial, em italiano e sem estas mudanças, está nas [Releases do projeto original](https://github.com/ivan-pc630/Emberkeys/releases).
-> - **Problemas:** com a tradução, as trocas de teclas ou a gravação no teclado, neste repositório. O resto, no projeto original.
->
-> *Unofficial fork of Emberkeys v2.1.0, changed on 2026-12-25. It adds free key remapping stored in the keyboard's onboard memory (HyperX Alloy Origins 60), media keys on the Fn layer and a Brazilian Portuguese interface. Same license.*
+With **Teclas F como no Mac** (Mac-style function keys) turned on, FN + numbers is saved too: brightness, Mission Control, Spotlight, dictation, media and volume.
 
-## Como usar
+⚠️ **Saving replaces everything in that keyboard profile:** lighting, remaps and macros. There is no way to back it up first.
 
-Para o **HyperX Alloy Origins 60**, no Mac:
+**Tested** on one HP Alloy Origins 60 (`03F0:0C8E`), ANSI layout, profile 1, macOS 27.2. Nothing else has been tested yet, including other computers and unplugging the keyboard.
 
-1. Abra a aba **Teclas** e clique numa tecla do desenho.
-2. Escolha o que ela vira: setas, símbolos, volume, brilho, letras…
-3. Clique em **Gravar no teclado**.
+## What we found out
 
-As trocas ficam no próprio teclado. Funcionam com o Emberkeys fechado e sem nenhuma permissão do macOS. Com **Teclas F como no Mac** ligado, FN + números também vai junto: brilho, Mission Control, Spotlight, ditado, música e volume.
+**`hidutil` can ignore remaps without telling you.** On macOS 27.2, when an app without the *Input Monitoring* permission asks for a remap:
+
+- letters, digits and symbols are rejected (46 of the 60 keys, tested one by one);
+- a single rejected key discards the whole list;
+- the exit code is still 0, and `hidutil property --get` still shows the remap as active.
+
+`hidutil dump services` shows what the keyboard filter is really using.
+
+**The onboard key table of the Alloy Origins 60** has 144 slots of 8 bytes, sent as 18 packets plus one ending in `AA 55`:
+
+| | |
+|---|---|
+| **Command** | `04 21`, `04 31` or `04 41` for profiles 1, 2 and 3 |
+| **Slot** | the key's LED number (ANSI); add 72 for the same key with FN |
+| **Another key** | `02 modifiers usage 00` |
+| **Media key** | `03 low high 00` (HID Consumer usage) |
+| **Default** | `00 00 00 00` |
+
+The full guide, with every byte and measurement, is in Portuguese: [`docs/trocas-de-teclas.md`](docs/trocas-de-teclas.md). So is the [list of changes](MUDANCAS.md).
+
+## About this fork
+
+- **Unofficial modified version** of [Emberkeys](https://github.com/ivan-pc630/Emberkeys) v2.1.0 by [ivan-pc630](https://github.com/ivan-pc630), changed on 2026-12-25.
+- **Credits:** the app, the lighting driver and the base of the onboard saving are the original author's work. The key table format comes from the projects listed in [Credits](#credits). The changes were made with help from Claude.
+- **License:** GPL-3.0-or-later, same as the original. See [LICENSE](LICENSE). No warranty.
+- **Problems** with remapping, saving to the keyboard or the translation: open an issue here. Anything else belongs in the original project.
+
+---
+
+## Português
+
+O **HyperX Alloy Origins 60** não tem programa oficial para Mac. Esta versão do Emberkeys troca as teclas dele e grava tudo **na memória do teclado**. Você configura uma vez, e depois funciona com o app fechado e sem permissões do macOS.
+
+**Como usar, no Mac:**
+
+1. [Monte o app a partir do código](#build-from-source). Ainda não há download pronto desta versão.
+2. Abra a aba **Teclas** e clique numa tecla do desenho.
+3. Escolha o que ela vira: setas, símbolos, volume, brilho, letras…
+4. Clique em **Gravar no teclado**.
+
+Com **Teclas F como no Mac** ligado, FN + números também vai junto: brilho, Mission Control, Spotlight, ditado, música e volume.
 
 ⚠️ **Gravar substitui tudo o que estiver naquele perfil do teclado:** luzes, trocas e macros. Não dá para fazer cópia antes.
 
 **Testado** num Alloy Origins 60 da HP (`03F0:0C8E`), layout ANSI, perfil 1, no macOS 27.2. Os outros casos ainda não foram testados.
 
-**Quer entender como funciona?** O [guia técnico](docs/trocas-de-teclas.md) explica o formato gravado no teclado e por que o macOS ignora algumas trocas sem avisar.
+**Para saber mais:** o [guia técnico](docs/trocas-de-teclas.md) explica o formato gravado no teclado e por que o macOS ignora algumas trocas sem avisar. A [lista de mudanças](MUDANCAS.md) mostra tudo que esta versão tem de diferente.
 
-O texto abaixo é o README original, em inglês, com pequenos ajustes para esta versão.
+**Versão modificada, não oficial**, do [Emberkeys](https://github.com/ivan-pc630/Emberkeys) v2.1.0, de [ivan-pc630](https://github.com/ivan-pc630). Mudanças de 25/12/2026, com a mesma licença do original (GPL-3.0-or-later) e sem garantia. O app oficial, em italiano e sem estas mudanças, está nas [Releases do projeto original](https://github.com/ivan-pc630/Emberkeys/releases).
 
 ---
 
-# Emberkeys
+*Below is the original README, with small adjustments for this fork.*
+
+# Emberkeys (original README)
 
 **Keyboard lighting, key remapping and macros for macOS and Windows — no vendor software, no Karabiner.**
 
@@ -71,7 +108,9 @@ It now does three things for any keyboard:
 
 ## Install
 
-Download the latest build from the [Releases](../../releases) page:
+> These downloads are the **original** Emberkeys, in Italian and without this fork's changes. For this fork, see [Build from source](#build-from-source).
+
+Download the latest build from the [Releases of the original project](https://github.com/ivan-pc630/Emberkeys/releases):
 
 - **macOS 13 or later**: `Emberkeys_x.y.z_universal.dmg` (one app for Apple Silicon and Intel).
   The bundled OpenRGB (used only for keyboards of other brands) is the Apple Silicon build; on Intel Macs run your own OpenRGB instead.
@@ -80,7 +119,7 @@ Download the latest build from the [Releases](../../releases) page:
 - **Windows 10/11**: `Emberkeys_x.y.z_x64-setup.exe` or the `.msi` installer.
   The installer is not code-signed, so SmartScreen may warn you: click *More info → Run anyway*.
 
-Only download Emberkeys from this repository's Releases page.
+Only download Emberkeys from the original project's Releases page.
 
 The interface of this fork is in Brazilian Portuguese (the original is in Italian).
 
