@@ -8,7 +8,7 @@ Set it up once. After that it works with the app closed and without any macOS pe
 
 ## What this fork adds
 
-| | Emberkeys v2.1.0 | Emberkeys Remap |
+| | Emberkeys v2.2.1 | Emberkeys Remap |
 |---|---|---|
 | **Key remapping** | 4 ready-made options | any key to another one, by clicking it on a drawing of the keyboard (except FN) |
 | **Where remaps live** | in macOS, while the app is in use | also in the keyboard's onboard memory |
@@ -18,11 +18,13 @@ Set it up once. After that it works with the app closed and without any macOS pe
 | **Mac menu bar icon** | color | discreet, single color |
 | **Interface** | Italian | Brazilian Portuguese |
 
+It installs as a separate app, with its own name, identifier and settings folder. On first launch it copies your Emberkeys settings and leaves the originals alone. Quit Emberkeys before using it: both would compete for the same keyboard. macOS asks for the Accessibility permission again.
+
 ## How to use
 
 For the **HyperX Alloy Origins 60**, on a Mac:
 
-1. [Build the app from source](#build-from-source). There is no ready-made download of this fork yet.
+1. Get the `.dmg` from [Releases](https://github.com/tomzinhos/emberkeys-remap/releases), or [build the app from source](#build-from-source) if there is none yet. The app is not notarized: the first time, open *System Settings → Privacy & Security* and click **Open Anyway**.
 2. Open the **Teclas** (Keys) tab and click a key on the drawing.
 3. Choose what it becomes: arrows, symbols, volume, brightness, letters…
 4. Click **Gravar no teclado** (Save to keyboard).
@@ -31,7 +33,7 @@ With **Teclas F como no Mac** (Mac-style function keys) turned on, FN + numbers 
 
 ⚠️ **Saving replaces everything in that keyboard profile:** lighting, remaps and macros. There is no way to back it up first.
 
-**Tested** on one HP Alloy Origins 60 (`03F0:0C8E`), ANSI layout, profile 1, macOS 27.2. Nothing else has been tested yet, including other computers and unplugging the keyboard.
+**Tested** on one HP Alloy Origins 60 (`03F0:0C8E`), ANSI layout, profile 1, macOS 27.2. Nothing else has been tested yet, including other computers, unplugging the keyboard, and saving animated effects together with remaps.
 
 ## What we found out
 
@@ -57,7 +59,7 @@ The full guide, with every byte and measurement, is in Portuguese: [`docs/trocas
 
 ## About this fork
 
-- **Unofficial modified version** of [Emberkeys](https://github.com/ivan-pc630/Emberkeys) v2.1.0 by [ivan-pc630](https://github.com/ivan-pc630), changed on 2026-12-25.
+- **Unofficial modified version** of [Emberkeys](https://github.com/ivan-pc630/Emberkeys) v2.2.1 by [ivan-pc630](https://github.com/ivan-pc630), changed since 2026-12-25.
 - **Credits:** the app, the lighting driver and the base of the onboard saving are the original author's work. The key table format comes from the projects listed in [Credits](#credits). The changes were made with help from Claude.
 - **License:** GPL-3.0-or-later, same as the original. See [LICENSE](LICENSE). No warranty.
 - **Problems** with remapping, saving to the keyboard or the translation: open an issue here. Anything else belongs in the original project.
@@ -70,7 +72,7 @@ O **HyperX Alloy Origins 60** não tem programa oficial para Mac. Esta versão d
 
 **Como usar, no Mac:**
 
-1. [Monte o app a partir do código](#build-from-source). Ainda não há download pronto desta versão.
+1. Baixe o `.dmg` em [Releases](https://github.com/tomzinhos/emberkeys-remap/releases) ou, se ainda não houver nenhum, [monte o app a partir do código](#build-from-source). O app não tem assinatura da Apple: na primeira vez, abra *Ajustes do Sistema → Privacidade e Segurança* e clique em **Abrir Mesmo Assim**.
 2. Abra a aba **Teclas** e clique numa tecla do desenho.
 3. Escolha o que ela vira: setas, símbolos, volume, brilho, letras…
 4. Clique em **Gravar no teclado**.
@@ -79,11 +81,13 @@ Com **Teclas F como no Mac** ligado, FN + números também vai junto: brilho, Mi
 
 ⚠️ **Gravar substitui tudo o que estiver naquele perfil do teclado:** luzes, trocas e macros. Não dá para fazer cópia antes.
 
-**Testado** num Alloy Origins 60 da HP (`03F0:0C8E`), layout ANSI, perfil 1, no macOS 27.2. Os outros casos ainda não foram testados.
+**Testado** num Alloy Origins 60 da HP (`03F0:0C8E`), layout ANSI, perfil 1, no macOS 27.2. Os outros casos ainda não foram testados, nem a gravação de efeitos animados junto com trocas.
+
+**Já usa o Emberkeys?** Este é um app separado. Na primeira abertura ele copia seus ajustes, sem mexer nos originais. Saia do Emberkeys antes, porque os dois disputam o mesmo teclado. O macOS vai pedir de novo a permissão de Acessibilidade.
 
 **Para saber mais:** o [guia técnico](docs/trocas-de-teclas.md) explica o formato gravado no teclado e por que o macOS ignora algumas trocas sem avisar. A [lista de mudanças](MUDANCAS.md) mostra tudo que esta versão tem de diferente.
 
-**Versão modificada, não oficial**, do [Emberkeys](https://github.com/ivan-pc630/Emberkeys) v2.1.0, de [ivan-pc630](https://github.com/ivan-pc630). Mudanças de 25/12/2026, com a mesma licença do original (GPL-3.0-or-later) e sem garantia. O app oficial, em italiano e sem estas mudanças, está nas [Releases do projeto original](https://github.com/ivan-pc630/Emberkeys/releases).
+**Versão modificada, não oficial**, do [Emberkeys](https://github.com/ivan-pc630/Emberkeys) v2.2.1, de [ivan-pc630](https://github.com/ivan-pc630). Mudanças desde 25/12/2026, com a mesma licença do original (GPL-3.0-or-later) e sem garantia. O app oficial, em italiano e sem estas mudanças, está nas [Releases do projeto original](https://github.com/ivan-pc630/Emberkeys/releases).
 
 ---
 
@@ -99,16 +103,17 @@ It now does three things for any keyboard:
 | | What it does | Works with |
 |---|---|---|
 | **Lighting** | 8 effects (static, per-key painting, rainbow wave, spectrum, breathing, gradient, pulse, off), brightness, speed, direction, and keys that light up when you press them (key, ripple or row). Colors stay on when the window is closed. | HyperX Alloy Origins 60 (built-in driver). Hundreds of other RGB keyboards through [OpenRGB](https://openrgb.org), which ships inside Emberkeys. |
-| **Onboard memory** | Saves the current lighting into one of the keyboard's 3 onboard profiles, so it stays on with Emberkeys closed or on another computer (animated effects are saved as a still frame). | HyperX Alloy Origins 60. |
+| **Onboard memory** | Saves the current effect, animated or not, into one of the keyboard's 3 onboard profiles, so it keeps running with Emberkeys closed or on another computer. | HyperX Alloy Origins 60. |
 | **Key remapping** | Per keyboard: Mac-style function keys (brightness, Mission Control, Spotlight, media, volume), Alt/Windows swapped to ⌥/⌘, the missing ISO `< >` key on Right Ctrl, Menu as Option / AltGr. | Any keyboard. |
 | **Free remapping** *(this fork)* | Turns any key into another one and stores it in the keyboard's onboard memory. | HyperX Alloy Origins 60, set up from macOS. |
+| **Mouse** | Colour, effect, brightness and speed, stored in the mouse. Can follow the keyboard: when the keyboard lights change, the mouse takes the closest colour and effect. Side buttons, DPI buttons and the wheel click can do trackpad-like actions (switch desktop, Mission Control, back/forward…), shortcuts or media keys, also with Emberkeys closed. | Trust GXT 164 Sikanda (21726). |
 | **Macros** | A key combination types a text, opens an app or opens a website. | Any keyboard. |
 
 > ⚠️ **Status:** the macOS version is used daily. The Windows version builds, but has **not yet been tested on real hardware** — feedback is very welcome.
 
 ## Install
 
-> These downloads are the **original** Emberkeys, in Italian and without this fork's changes. For this fork, see [Build from source](#build-from-source).
+> These downloads are the **original** Emberkeys, in Italian and without this fork's changes. For this fork, see [its own Releases](https://github.com/tomzinhos/emberkeys-remap/releases) or [Build from source](#build-from-source).
 
 Download the latest build from the [Releases of the original project](https://github.com/ivan-pc630/Emberkeys/releases):
 
@@ -142,11 +147,13 @@ The HyperX Alloy Origins 60 does not need OpenRGB.
 
 - **App**: [Tauri 2](https://tauri.app) — a Rust core with a small HTML/CSS/JS interface (`ui/`). Icons are from [Lucide](https://lucide.dev).
 - **HyperX driver** (`src-tauri/src/lighting/hyperx.rs`): sends the LED frames as USB feature reports — on macOS as raw USB control requests through IOKit (`src-tauri/native/hxusb.c`), so it works next to other software that holds the keyboard; on Windows through hidapi.
-- **Onboard memory** (`hyperx::onboard`): the same packets HyperX NGENUITY sends when it saves a profile, reconstructed from a USB capture and checked with the keyboard's own 16-bit checksum after every block. See [`docs/hyperx-onboard-protocol.md`](docs/hyperx-onboard-protocol.md).
+- **Onboard memory** (`hyperx::onboard`): the same packets HyperX NGENUITY sends when it saves a profile, reconstructed from USB captures and checked with the keyboard's own checksum after every block. The keyboard has no built-in animations: an animated effect is saved as up to 204 frames (64 KB) that the keyboard loops, each lasting the frame value in ms + about 16.5 ms (measured). Keys that light up when pressed become one of the keyboard's own reactive effects (Fade, Explosion or Flame) with the chosen color and duration. See [`docs/hyperx-onboard-protocol.md`](docs/hyperx-onboard-protocol.md).
+- **Keys without the app (macOS, optional)**: a launchd agent starts Emberkeys with `--apply-keys` for about two seconds when the keyboard is plugged in and at login, re-applies the mappings and exits. Nothing stays running.
+- **Mouse** (`src-tauri/src/mouse.rs`): HID feature reports, see [`docs/trust-gxt164-protocol.md`](docs/trust-gxt164-protocol.md). Writes go to the mouse's permanent memory, so colours are never streamed: the mouse runs its own effects, at its own pace.
 - **Remapping on macOS** uses the system's own `hidutil` key mapping for each keyboard (vendor/product ID), so it needs no driver. Function keys are mapped straight to media, brightness and Apple usages.
 - **Remapping on Windows** uses a low-level keyboard hook. Windows does not tell that hook which keyboard a key came from, so remappings apply to all keyboards while a configured keyboard is connected.
 - **Macros and reactive lighting** use an event tap on macOS and the same keyboard hook on Windows.
-- Settings, profiles and macros are JSON files in `~/Library/Application Support/Emberkeys` (macOS) or `%APPDATA%\Emberkeys` (Windows).
+- Settings, profiles and macros are JSON files in `~/Library/Application Support/Emberkeys Remap` (macOS) or `%APPDATA%\Emberkeys Remap` (Windows).
 
 ## Privacy and security
 
@@ -154,7 +161,7 @@ The HyperX Alloy Origins 60 does not need OpenRGB.
   The only network connection is to the bundled OpenRGB on `127.0.0.1` (your own computer). It is never opened to the local network.
 - **Keystrokes are not recorded.** The Accessibility permission is used only to recognise macro shortcuts and to light up the key you press.
   Each key event is handled in memory and discarded: nothing is written to disk or sent anywhere.
-- **Stored data:** settings, profiles and macros are plain JSON files in `~/Library/Application Support/Emberkeys` (macOS) or `%APPDATA%\Emberkeys` (Windows),
+- **Stored data:** settings, profiles and macros are plain JSON files in `~/Library/Application Support/Emberkeys Remap` (macOS) or `%APPDATA%\Emberkeys Remap` (Windows),
   plus a short diagnostic log (`emberkeys.log`) that records only start-up events, never keys. Macro texts are stored in plain text, so don't put passwords in them.
 - A **text macro** pastes its text through the clipboard, which replaces what was on the clipboard.
 - **Website macros** open only `http(s)` addresses. **App macros** open the app you chose.
@@ -171,7 +178,7 @@ npm run dev      # run in development mode
 npm run build    # build the installer for your platform
 ```
 
-GitHub Actions (`.github/workflows/build.yml`) builds the macOS and Windows installers. Run the *Build* workflow with a version such as `v2.0.1` (or push that tag) and it also prepares a draft release with the installers and the OpenRGB source code attached.
+GitHub Actions (`.github/workflows/build.yml`) runs the tests and builds the macOS and Windows installers on every pull request. Run the *Build* workflow with a version such as `v1.0.0` (or push that tag) and it also prepares a draft release with the macOS installer and the OpenRGB source code attached.
 
 ## Adding a keyboard
 
@@ -187,7 +194,7 @@ To add a built-in driver, see `src-tauri/src/devices.rs` (`INTERNAL`) and `src-t
 - [Lucide](https://lucide.dev) icons (ISC license).
 - [Tauri](https://tauri.app) and the other Rust libraries listed, with their licenses, in [`THIRD_PARTY_LICENSES.txt`](THIRD_PARTY_LICENSES.txt) (regenerate it with `python3 scripts/third-party-licenses.py`).
 
-Emberkeys is not affiliated with HyperX, HP or Kingston. "HyperX" and "Alloy Origins" are trademarks of their owners and are used only to describe compatibility.
+Emberkeys is not affiliated with HyperX, HP, Kingston or Trust. "HyperX" and "Alloy Origins" are trademarks of their owners and are used only to describe compatibility.
 
 ## License
 

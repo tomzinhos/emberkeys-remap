@@ -1,16 +1,17 @@
 name: Build
 
-# Costruisce Emberkeys per macOS e Windows.
-# - "Run workflow" senza versione: solo i file da scaricare (Artifacts).
-# - "Run workflow" con una versione (es. v2.0.0) o il push di un tag v*: crea anche
-#   una pagina Releases in bozza con l'app, gli installer e il sorgente di OpenRGB.
+# Monta o Emberkeys Remap para macOS e Windows.
+# - "Run workflow" sem versão, ou um pull request: só os arquivos para baixar (Artifacts).
+# - "Run workflow" com uma versão (ex.: v1.0.0) ou o envio de uma tag v*: cria também um
+#   rascunho em Releases com o instalador para Mac e o código-fonte do OpenRGB.
 on:
   push:
     tags: ["v*"]
+  pull_request:
   workflow_dispatch:
     inputs:
       version:
-        description: "Versione da pubblicare in Releases (es. v2.0.0). Vuoto = solo Artifacts."
+        description: "Versão para publicar em Releases (ex.: v1.0.0). Vazio = só Artifacts."
         required: false
         default: ""
 
@@ -29,12 +30,12 @@ jobs:
             args: "--target universal-apple-darwin --bundles app,dmg"
             target: universal-apple-darwin
             rust_targets: aarch64-apple-darwin,x86_64-apple-darwin
-            artifact: emberkeys-macos-universal
+            artifact: emberkeys-remap-macos-universal
           - platform: windows-latest
             args: "--bundles msi,nsis"
             target: ""
             rust_targets: ""
-            artifact: emberkeys-windows-x64
+            artifact: emberkeys-remap-windows-x64
     runs-on: ${{ matrix.platform }}
     steps:
       - uses: actions/checkout@v7
@@ -48,6 +49,8 @@ jobs:
         run: npm ci
       - name: Download OpenRGB (bundled)
         run: node scripts/fetch-openrgb.mjs ${{ matrix.target || 'x86_64-pc-windows-msvc' }}
+      - name: Tests
+        run: cargo test --manifest-path src-tauri/Cargo.toml
       - name: Build
         run: npx tauri build ${{ matrix.args }}
       - uses: actions/upload-artifact@v7
@@ -68,8 +71,8 @@ jobs:
       - uses: actions/checkout@v7
       - uses: actions/download-artifact@v8
         with:
+          name: emberkeys-remap-macos-universal
           path: dist
-          merge-multiple: true
       - name: OpenRGB source code (GPL-2.0, bundled unmodified)
         run: |
           VERSION=$(grep -oE 'release_[0-9.]+' scripts/fetch-openrgb.mjs | head -1)
@@ -81,13 +84,14 @@ jobs:
         with:
           tag_name: ${{ inputs.version || github.ref_name }}
           target_commitish: ${{ github.sha }}
-          name: Emberkeys ${{ inputs.version || github.ref_name }}
+          name: Emberkeys Remap ${{ inputs.version || github.ref_name }}
           draft: true
           generate_release_notes: true
           body: |
-            **macOS 13+** (Apple Silicon and Intel): download the `.dmg`. The app is not notarized: the first time, open *System Settings → Privacy & Security* and click **Open Anyway**.
-            **Windows 10/11** (not yet tested on real hardware): download the `-setup.exe` or the `.msi`. SmartScreen may warn you: *More info → Run anyway*.
+            **macOS 13 ou mais novo** (Apple Silicon e Intel): baixe o `.dmg` e arraste o app para Aplicativos. Ele não tem assinatura da Apple. Na primeira vez, o macOS bloqueia: abra *Ajustes do Sistema → Privacidade e Segurança* e clique em **Abrir Mesmo Assim**.
 
-            The installers include [OpenRGB](https://openrgb.org) unmodified (GPL-2.0-or-later). Its complete source code is attached below (`OpenRGB-…-source.tar.gz`).
+            Se você já usa o Emberkeys, saia dele antes: os dois disputam as luzes e as teclas do mesmo teclado. Seus ajustes são copiados na primeira abertura.
+
+            Versão modificada, não oficial, do [Emberkeys](https://github.com/ivan-pc630/Emberkeys) 2.2.1, de ivan-pc630 (GPL-3.0-or-later). Inclui o [OpenRGB](https://openrgb.org) sem modificações (GPL-2.0-or-later), com o código-fonte completo no arquivo `OpenRGB-…-source.tar.gz` abaixo.
           files: dist/**/*
           fail_on_unmatched_files: true

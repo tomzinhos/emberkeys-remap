@@ -1,21 +1,49 @@
 //! Salvataggio su disco: impostazioni, profili, macro e configurazione dei tasti.
-//! macOS: ~/Library/Application Support/Emberkeys   Windows: %APPDATA%\Emberkeys
+//! macOS: ~/Library/Application Support/Emberkeys Remap   Windows: %APPDATA%\Emberkeys Remap
 
 use crate::model::{LightSettings, Rgb, LAYOUT};
 use serde::{de::DeserializeOwned, Deserialize, Serialize};
 use std::collections::{BTreeMap, HashMap};
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 
 pub fn dir() -> PathBuf {
     let base = dirs::config_dir().unwrap_or_else(|| PathBuf::from("."));
-    let d = base.join("Emberkeys");
-    // l'app prima si chiamava Keylight: si riprendono impostazioni, profili e macro
-    let old = base.join("Keylight");
-    if !d.exists() && old.is_dir() {
-        let _ = std::fs::rename(&old, &d);
+    let d = base.join("Emberkeys Remap");
+    if !d.exists() {
+        // primeira abertura: aproveita os ajustes do Emberkeys, sem mexer na pasta dele
+        copy_settings(&base.join("Emberkeys"), &d);
     }
     let _ = std::fs::create_dir_all(&d);
     d
+}
+
+/// Copia só os arquivos de ajustes (.json) de uma pasta para outra.
+fn copy_settings(old: &Path, new: &Path) {
+    let Ok(files) = std::fs::read_dir(old) else { return };
+    let _ = std::fs::create_dir_all(new);
+    for f in files.flatten().map(|f| f.path()).filter(|f| f.is_file() && f.extension().is_some_and(|e| e == "json")) {
+        if let Some(name) = f.file_name() {
+            let _ = std::fs::copy(&f, new.join(name));
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn copia_os_ajustes_e_deixa_os_originais() {
+        let base = std::env::temp_dir().join(new_id());
+        let (old, new) = (base.join("Emberkeys"), base.join("Emberkeys Remap"));
+        std::fs::create_dir_all(old.join("openrgb")).unwrap();
+        std::fs::write(old.join("keyboards.json"), "{}").unwrap();
+        std::fs::write(old.join("emberkeys.log"), "x").unwrap();
+        copy_settings(&old, &new);
+        assert!(old.join("keyboards.json").exists() && new.join("keyboards.json").exists());
+        assert!(!new.join("emberkeys.log").exists() && !new.join("openrgb").exists());
+        let _ = std::fs::remove_dir_all(&base);
+    }
 }
 
 pub fn load<T: DeserializeOwned>(name: &str) -> Option<T> {
@@ -200,11 +228,14 @@ pub struct General {
     /// avvia l'OpenRGB incluso per le tastiere RGB di altre marche
     #[serde(default = "d_true")]
     pub openrgb_builtin: bool,
+    /// macOS: servizio che riapplica i tasti Mac anche con Emberkeys chiusa
+    #[serde(default)]
+    pub keep_mac_keys: bool,
 }
 
 impl Default for General {
     fn default() -> Self {
-        General { openrgb_builtin: true }
+        General { openrgb_builtin: true, keep_mac_keys: false }
     }
 }
 

@@ -1,8 +1,8 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
-  "productName": "Emberkeys",
-  "version": "2.1.0",
-  "identifier": "io.github.ivan-pc630.emberkeys",
+  "productName": "Emberkeys Remap",
+  "version": "1.0.0",
+  "identifier": "io.github.tomzinhos.emberkeys-remap",
   "build": {
     "frontendDist": "../ui"
   },
@@ -11,7 +11,7 @@
     "windows": [
       {
         "label": "main",
-        "title": "Emberkeys",
+        "title": "Emberkeys Remap",
         "width": 1180,
         "height": 780,
         "minWidth": 1060,
@@ -45,6 +45,7 @@
     "shortDescription": "Keyboard lighting, remapping and macros",
     "macOS": {
       "minimumSystemVersion": "13.0",
+      "signingIdentity": "-",
       "hardenedRuntime": false
     },
     "resources": {
