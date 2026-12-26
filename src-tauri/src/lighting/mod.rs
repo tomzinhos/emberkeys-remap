@@ -94,20 +94,71 @@ pub fn start(shared: Arc<Shared>) {
         .expect("thread luci");
 }
 
+/// Fotogrammi da salvare nella tastiera per le impostazioni attuali: uno solo per gli
+/// effetti fermi, altrimenti un ciclo completo dell'effetto (che la tastiera ripete in loop).
+/// Restituisce anche il valore che regola la durata di ogni fotogramma.
+fn onboard_frames(s: &LightSettings, t0: f64) -> (Vec<[[u8; 3]; hyperx::LED_COUNT]>, u8) {
+    use hyperx::onboard::{frame_seconds, MAX_FRAMES};
+    let render = |t: f64| {
+        let mut f = [[0u8; 3]; hyperx::LED_COUNT];
+        for (i, k) in LAYOUT.iter().enumerate() {
+            for (j, (x, y)) in led_positions(i).into_iter().enumerate() {
+                if let Some(&led) = k.hyperx.get(j) {
+                    f[led] = s.color_at(x, y, Some(i), t, &[]).bytes();
+                }
+            }
+        }
+        f
+    };
+    let Some(period) = s.loop_period() else {
+        return (vec![render(t0)], 0x22);
+    };
+    // fotogrammi da ~50 ms come NGENUITY; per i cicli lunghi si allungano i fotogrammi
+    // per stare nei 204 che la memoria contiene
+    let wanted = (period / MAX_FRAMES as f64 * 1000.0 - 16.5).ceil().max(34.0).min(255.0) as u8;
+    let n = ((period / frame_seconds(wanted)).round() as usize).clamp(2, MAX_FRAMES);
+    let frames = (0..n).map(|i| render(t0 + period * i as f64 / n as f64)).collect();
+    (frames, wanted)
+}
+
+/// Tasti che si illuminano alla pressione: nella memoria interna diventano uno degli
+/// effetti a pressione della tastiera, con lo stesso colore e una durata simile.
+fn onboard_trigger(s: &LightSettings) -> Option<hyperx::onboard::Trigger> {
+    use crate::model::ReactiveStyle;
+    if !s.reactive {
+        return None;
+    }
+    let kind = match s.reactive_style {
+        ReactiveStyle::Tasto => 0x04,        // Fade
+        ReactiveStyle::Increspatura => 0x05, // Explosion
+        ReactiveStyle::Riga => 0x06,         // Flame
+    };
+    // misurato: 0x00 ≈ 0,4 s, 0x3F ≈ 3 s
+    let speed = ((s.reactive_duration - 0.4) / 0.041).round().clamp(0.0, 255.0) as u8;
+    Some(hyperx::onboard::Trigger {
+        kind,
+        color: s.reactive_color.scaled(s.brightness).bytes(),
+        random: s.reactive_rainbow,
+        speed,
+    })
+}
+
 /// Salva nella memoria interna della HyperX usando il collegamento già aperto,
 /// oppure aprendone uno solo per il salvataggio.
 fn save_onboard(
     device: &mut Option<(hyperx::Device, &'static str)>,
     profile: u8,
-    colors: &[[u8; 3]; hyperx::LED_COUNT],
+    frames: &[[[u8; 3]; hyperx::LED_COUNT]],
+    value: u8,
+    trigger: Option<hyperx::onboard::Trigger>,
     config: &KeyboardConfig,
 ) -> Result<(), String> {
     if let Some((dev, _)) = device.as_mut() {
-        return hyperx::onboard::save(dev, profile, colors, config);
+        return hyperx::onboard::save(dev, profile, frames, value, trigger, config);
     }
     for m in INTERNAL {
         if let Some(mut d) = hyperx::Device::open(m.vid, m.pid) {
-            return hyperx::onboard::save(&mut d, profile, colors, config);
+            return hyperx::onboard::save(&mut d, profile, frames, value, trigger, config);
         }
     }
     Err("HyperX Alloy Origins 60 não conectado".into())
@@ -143,15 +194,9 @@ fn run(shared: Arc<Shared>) {
         // senza i tasti premuti; il motore si ferma finché non ha finito
         let request = shared.onboard_request.lock().take();
         if let Some((profile, id, config)) = request {
-            let mut still = [[0u8; 3]; hyperx::LED_COUNT];
-            for (i, k) in LAYOUT.iter().enumerate() {
-                for (j, (x, y)) in led_positions(i).into_iter().enumerate() {
-                    if let Some(&led) = k.hyperx.get(j) {
-                        still[led] = s.color_at(x, y, Some(i), t, &[]).bytes();
-                    }
-                }
-            }
-            let result = save_onboard(&mut device, profile, &still, &config);
+            let (frames, value) = onboard_frames(&s, t);
+            let trigger = onboard_trigger(&s);
+            let result = save_onboard(&mut device, profile, &frames, value, trigger, &config);
             if result.is_ok() {
                 *shared.onboard_done.lock() = Some((id, config));
             }
@@ -159,6 +204,10 @@ fn run(shared: Arc<Shared>) {
             st.onboard_busy = false;
             st.onboard_ok = Some(result.is_ok());
             st.onboard_message = Some(match &result {
+                Ok(()) if frames.len() > 1 => format!(
+                    "Luzes e trocas gravadas no perfil {profile} do teclado: animação de {} quadros.",
+                    frames.len()
+                ),
                 Ok(()) => format!("Cores e trocas gravadas no perfil {profile} do teclado."),
                 Err(e) => format!("Não foi possível salvar: {e}."),
             });

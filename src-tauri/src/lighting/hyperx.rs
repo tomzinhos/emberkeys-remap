@@ -160,11 +160,33 @@ pub mod onboard {
     const COMMIT: u8 = 0x02;
     const INFO: u8 = 0x05;
 
-    fn header(cmd: u8, npkt: u8) -> [u8; 64] {
+    /// Fotogrammi massimi di un'animazione: la memoria tiene 1024 pacchetti (64 KB),
+    /// cioè 204 fotogrammi da 5 pacchetti (provato sulla tastiera: 205 viene rifiutato).
+    pub const MAX_FRAMES: usize = 204;
+
+    /// Durata in secondi di un fotogramma salvato con il valore `v` (misurata: v ms + ~16,5 ms).
+    pub fn frame_seconds(v: u8) -> f64 {
+        (v as f64 + 16.5) / 1000.0
+    }
+
+    /// Effetto "a pressione" calcolato dalla tastiera stessa (il solo tipo di effetto
+    /// interattivo che la memoria interna conserva).
+    #[derive(Clone, Copy, Debug)]
+    pub struct Trigger {
+        /// 0x04 = Fade (solo il tasto premuto), 0x05 = Explosion (si allarga), 0x06 = Flame
+        pub kind: u8,
+        pub color: [u8; 3],
+        /// colore casuale a ogni pressione
+        pub random: bool,
+        /// velocità invertita: 0x00 = più veloce, 0xFF = più lento (0x3F ≈ 3 s per Fade)
+        pub speed: u8,
+    }
+
+    fn header(cmd: u8, npkt: u16) -> [u8; 64] {
         let mut h = [0u8; 64];
         h[0] = 0x04;
         h[1] = cmd;
-        h[8] = npkt;
+        h[8..10].copy_from_slice(&npkt.to_le_bytes());
         h
     }
 
@@ -197,29 +219,30 @@ pub mod onboard {
 
     /// Una scrittura: intestazione, pacchetti dati, conferma con somma di controllo.
     fn write_block(dev: &mut Device, cmd: u8, data: &[[u8; 64]]) -> Result<(), String> {
-        if !dev.set_report(&header(cmd, data.len() as u8)) {
+        if !dev.set_report(&header(cmd, data.len() as u16)) {
             return Err(format!("comando {cmd:02X} não enviado"));
         }
         // la tastiera prepara la memoria (cancellazione) dopo l'intestazione: NGENUITY aspetta
         // la sua notifica, che su macOS non leggiamo; i dati inviati prima andrebbero persi
         std::thread::sleep(Duration::from_millis(600));
         wait_echo(dev, cmd).ok_or_else(|| format!("o teclado não confirmou o comando {cmd:02X}"))?;
-        let mut sum: u16 = 0;
+        let mut sum: u32 = 0;
         for p in data {
             if !dev.set_report(p) {
                 return Err(format!("dados do comando {cmd:02X} não enviados"));
             }
-            sum = p.iter().fold(sum, |a, &b| a.wrapping_add(b as u16));
-            std::thread::sleep(Duration::from_millis(10));
+            sum = p.iter().fold(sum, |a, &b| a.wrapping_add(b as u32));
+            std::thread::sleep(Duration::from_millis(4));
         }
         if !dev.set_report(&header(COMMIT, 0)) {
             return Err("confirmação não enviada".into());
         }
         std::thread::sleep(Duration::from_millis(50));
         let r = wait_echo(dev, COMMIT).ok_or("o teclado não confirmou a gravação")?;
-        let got = u16::from_le_bytes([r[4], r[5]]);
+        // somma a 32 bit di tutti i byte dei pacchetti dati
+        let got = u32::from_le_bytes([r[4], r[5], r[6], r[7]]);
         if got != sum {
-            return Err(format!("soma de verificação diferente em {cmd:02X}: {got:04X} em vez de {sum:04X}"));
+            return Err(format!("soma de verificação diferente em {cmd:02X}: {got:08X} em vez de {sum:08X}"));
         }
         std::thread::sleep(Duration::from_millis(15));
         Ok(())
@@ -343,11 +366,23 @@ pub mod onboard {
         }
     }
 
-    /// Salva i colori fissi per tasto nel profilo interno `profile` (1..=3), che diventa quello attivo.
-    pub fn save(dev: &mut Device, profile: u8, colors: &[[u8; 3]; LED_COUNT], config: &KeyboardConfig) -> Result<(), String> {
+    /// Salva nel profilo interno `profile` (1..=3) una sequenza di fotogrammi che la tastiera
+    /// ripete in loop (1 fotogramma = colori fissi). `frame_value` regola la durata di ogni
+    /// fotogramma (vedi `frame_seconds`). A tabela de teclas vem de `config`.
+    pub fn save(
+        dev: &mut Device,
+        profile: u8,
+        frames: &[[[u8; 3]; LED_COUNT]],
+        frame_value: u8,
+        trigger: Option<Trigger>,
+        config: &KeyboardConfig,
+    ) -> Result<(), String> {
         let keys = key_table(config)?;
         if !(1..=3).contains(&profile) {
             return Err("perfil inválido".into());
+        }
+        if frames.is_empty() || frames.len() > MAX_FRAMES {
+            return Err("número de quadros inválido".into());
         }
         if !dev.prepare_onboard() {
             return Err("o teclado não responde aos comandos da memória interna".into());
@@ -355,27 +390,40 @@ pub mod onboard {
         let hi = 0x10 * (profile + 1); // 0x20, 0x30, 0x40
         let index = profile - 1;
 
-        // 1. tabella colori per tasto: 5 pacchetti da 16 LED [0x80, R, G, B]
-        let mut table = Vec::with_capacity(5);
-        for pk in 0..5 {
-            let mut b = [0u8; 64];
-            for k in 0..16 {
-                let led = pk * 16 + k;
-                b[k * 4] = 0x80;
-                if led < LED_COUNT {
-                    b[k * 4 + 1..k * 4 + 4].copy_from_slice(&colors[led]);
+        // 1. fotogrammi: 5 pacchetti da 16 LED [0x80, R, G, B] per ogni fotogramma
+        let mut table = Vec::with_capacity(5 * frames.len());
+        for colors in frames {
+            for pk in 0..5 {
+                let mut b = [0u8; 64];
+                for k in 0..16 {
+                    let led = pk * 16 + k;
+                    b[k * 4] = 0x80;
+                    if led < LED_COUNT {
+                        b[k * 4 + 1..k * 4 + 4].copy_from_slice(&colors[led]);
+                    }
                 }
+                table.push(b);
             }
-            table.push(b);
         }
         write_block(dev, (0x30 + hi) | 0x03, &table)?;
 
-        // 2. effetto: colori fissi per tasto
+        // 2. effetto: sequenza di fotogrammi (durata e numero)
+        let n = frames.len() as u16;
         let mut eff = [0u8; 64];
         eff[0] = 0x08;
-        eff[59] = 0x22;
-        eff[61] = 0x01;
-        write_block(dev, hi | 0x03, &[signed(eff), signed([0u8; 64])])?;
+        eff[59] = frame_value;
+        eff[60] = (n >> 8) as u8;
+        eff[61] = (n & 0xFF) as u8;
+        // secondo pacchetto: effetto a pressione (tipo, colore, casuale, velocità)
+        let mut trig = [0u8; 64];
+        if let Some(t) = trigger {
+            trig[0] = t.kind;
+            trig[1..4].copy_from_slice(&t.color);
+            trig[5..8].copy_from_slice(&t.color);
+            trig[57] = t.random as u8;
+            trig[59] = t.speed;
+        }
+        write_block(dev, hi | 0x03, &[signed(eff), signed(trig)])?;
 
         // 3. identificatori del profilo
         let mut ids = [0u8; 64];

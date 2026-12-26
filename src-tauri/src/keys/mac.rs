@@ -52,7 +52,7 @@ const KB: u64 = 0x7_0000_0000; // pagina tastiera
 const CONSUMER: u64 = 0xC_0000_0000; // pagina "consumer" (volume, musica, luminosità)
 const APPLE: u64 = 0xFF01_0000_0000; // pagina Apple (Mission Control, Spotlight)
 
-fn mapping(c: &KeyboardConfig) -> Vec<(u64, u64)> {
+pub(super) fn mapping(c: &KeyboardConfig) -> Vec<(u64, u64)> {
     let mut m = vec![];
     if c.mac_modifiers {
         m.push((KB | 0xE3, KB | 0xE2)); // Windows sinistro -> Opzione
@@ -197,7 +197,7 @@ pub fn apply_remaps(configs: &KeyboardConfigs, keyboards: &[Keyboard]) {
 // ---------- event tap: macro ed effetto reattivo ----------
 
 /// Codice tasto macOS -> codice HID (pagina 7).
-fn keycode_to_hid(code: i64) -> u32 {
+pub fn keycode_to_hid(code: i64) -> u32 {
     match code {
         0 => 0x04, 11 => 0x05, 8 => 0x06, 2 => 0x07, 14 => 0x08, 3 => 0x09, 5 => 0x0A, 4 => 0x0B, 34 => 0x0C,
         38 => 0x0D, 40 => 0x0E, 37 => 0x0F, 46 => 0x10, 45 => 0x11, 31 => 0x12, 35 => 0x13, 12 => 0x14, 15 => 0x15,

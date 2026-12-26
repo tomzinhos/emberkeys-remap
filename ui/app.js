@@ -81,7 +81,7 @@ function renderSidebar() {
   pr.replaceChildren(...S.profiles.map((n) =>
     h("button", { class: selectedProfile === n ? "on" : "", onclick: async () => {
         const s = await invoke("load_profile", { name: n });
-        if (s) { settings = s; selectedProfile = n; renderAll(); }
+        if (s) { settings = s; selectedProfile = n; S = { ...S, ...(await invoke("get_state")) }; mouse = null; renderAll(); }
       } },
       h("span", { class: "row" }, ic("layers", 14), PERFIL_PT[n] || n),
       h("span", { class: "del", title: "Excluir perfil", onclick: async (e) => {
@@ -330,8 +330,8 @@ function onboardBlock(k) {
   const seg = h("div", { class: "seg", style: "width:150px" }, [1, 2, 3].map((p) =>
     h("button", { class: p === onboardProfile ? "on" : "", disabled: busy, title: "Perfil " + p,
       onclick: () => { onboardProfile = p; renderKeys(); } }, String(p))));
-  const msg = busy ? "Salvando… não desconecte o teclado."
-    : S.light.onboardMessage || "Grava as cores que você vê agora (efeitos animados ficam parados) e as trocas de teclas. Substitui as macros, trocas e luzes que estiverem nesse perfil.";
+  const msg = busy ? "Gravando (até 15 segundos nas animações)… não desconecte o teclado."
+    : S.light.onboardMessage || "Grava as trocas de teclas e o efeito que você vê agora, mesmo animado: o teclado repete sozinho, com o Emberkeys fechado ou em outro computador. As teclas que acendem usam o efeito do próprio teclado (Tecla = Fade, Ondulação = Explosion, Linha = Flame). Substitui as macros, trocas e luzes que estiverem nesse perfil.";
   return h("div", { class: "opt", style: "margin-top:6px" },
     h("div", { class: "txt" }, h("b", {}, "Gravar luzes e trocas no teclado"),
       h("span", { style: S.light.onboardOk === false ? "color:var(--warn)" : "" }, msg)),
@@ -449,6 +449,18 @@ function renderKeys() {
         ? "Acessibilidade concedida: macros e teclas que acendem estão ativas."
         : "A troca de teclas já funciona. Macros e teclas que acendem precisam da permissão de Acessibilidade: clique no botão e ative o Emberkeys na lista."),
       ok ? null : h("div", {}, h("button", { class: "btn accent", onclick: () => invoke("open_privacy", { which: "accessibility" }) }, ic("external-link", 14), "Dar permissão de Acessibilidade"))));
+    cards.push(h("div", { class: "card" },
+      h("h4", {}, ic("keyboard"), "Teclas de Mac sempre ativas",
+        h("span", { class: "badge" + (S.general.keepMacKeys ? " ok" : "") }, S.general.keepMacKeys ? "ativo" : "desligado")),
+      h("label", { class: "opt" },
+        h("div", { class: "txt" }, h("b", {}, "Manter as teclas de Mac com o Emberkeys fechado"),
+          h("span", {}, "O macOS reaplica teclas F, ⌘/⌥ e as outras trocas quando você conecta o teclado e ao iniciar. Nada fica rodando: o app abre por uns dois segundos só nesses momentos. O que está gravado no teclado não precisa disso, e as macros continuam precisando do app aberto.")),
+        h("input", { type: "checkbox", class: "switch", checked: !!S.general.keepMacKeys, onchange: async (e) => {
+            const on = e.target.checked;
+            try { await invoke("set_keep_mac_keys", { enabled: on }); S.general.keepMacKeys = on; }
+            catch (err) { e.target.checked = !on; alert("Não foi possível ativar: " + err); }
+            renderKeys();
+          } }))));
   }
   const ext = S.keyboards.filter((k) => !k.builtIn);
   if (!ext.length) cards.push(h("div", { class: "empty" }, ic("cable", 34), "Conecte um teclado externo para configurar as teclas."));
@@ -541,13 +553,149 @@ function renderMacros() {
   el.replaceChildren(head, ...(warn ? [warn] : []), h("div", { class: "cards" }, rows));
 }
 
+// ---------- scheda Mouse ----------
+const MOUSE_EFFECTS = [["fisso", "Fixa", "circle"], ["respiro", "Respiração", "wind"], ["cambioColore", "Arco-íris", "rainbow"], ["spento", "Desligado", "moon"]];
+const LEVELS = [[1, "Baixo"], [2, "Médio"], [3, "Alto"]];
+const SPEEDS = [[1, "Lenta"], [2, "Média"], [3, "Rápida"]];
+let mouse = null; // scelta fatta qui; null = quella salvata, o quello che il mouse mostra già
+
+function mouseSettings() {
+  return mouse || S.mouseSettings || S.mouse.shown || { linked: false, linkColor: "primo", effect: "fisso", color: hexToRgb("#FF5A1F"), level: 3, speed: 2 };
+}
+function setMouse(change, render = true) {
+  mouse = { ...mouseSettings(), ...change };
+  S.mouseSettings = mouse;
+  invoke("set_mouse", { settings: mouse });
+  if (render) renderMouse();
+}
+// modello 3D (assets/mouse/model.py): sopra il mouse a luci spente, la sola luce colorata dal vivo
+function mouseArt(l) {
+  const on = !!l && l.effect !== "spento";
+  const cls = on && l.effect === "cambioColore" ? " cycle" : on && l.effect === "respiro" ? " breathe" : "";
+  const alpha = on ? [0, 0.45, 0.7, 1][l.level] : 0;
+  const dur = l ? [0, 5, 3, 1.6][l.speed] : 3;
+  return `<div class="model" role="img" aria-label="Prévia das luzes do mouse"><img src="img/mouse-base.webp" alt="" draggable="false">
+    <div class="lit" style="opacity:${alpha}"><div class="led${cls}" style="background-color:${on ? rgbToHex(l.color) : "#000"};animation-duration:${dur}s"></div></div></div>`;
+}
+function renderMouse() {
+  const el = $("#tab-mouse"), m = S.mouse, cfg = mouseSettings();
+  const head = h("div", { class: "page-head" }, h("div", {}, h("h2", {}, m.connected ? m.name : "Mouse"),
+    h("div", { class: "status" }, h("i", { class: "dot " + (m.error ? "bad" : !m.connected ? "" : m.busy ? "warn" : "ok") }),
+      h("span", {}, m.error ? "Erro: " + m.error : !m.connected ? "Não conectado" : m.busy ? "Gravando no mouse…" : "Conectado · luzes gravadas no mouse"))));
+  if (!m.connected) {
+    el.replaceChildren(head, h("div", { class: "empty" }, ic("mouse", 40),
+      h("div", {}, m.error ? "O mouse está conectado, mas não é possível alterá-lo." : "Conecte um Trust GXT 164 Sikanda por USB."),
+      h("div", { class: "hint" }, "Por enquanto, é o único mouse compatível. Mouses HyperX ainda não funcionam aqui.")));
+    return;
+  }
+  // collegato alla tastiera: si mostra quello che il mouse riceve davvero
+  const shown = cfg.linked ? m.shown || cfg : cfg;
+  const art = h("div", { class: "mouse-art", html: mouseArt(shown) });
+  const link = h("div", { class: "card" },
+    h("h4", {}, ic("link"), "Acompanhar o teclado", h("span", { class: "badge" + (cfg.linked ? " ok" : "") }, cfg.linked ? "ativo" : "desligado")),
+    h("label", { class: "opt" },
+      h("div", { class: "txt" }, h("b", {}, "O mouse segue as cores e o efeito do teclado"),
+        h("span", {}, linkText(cfg.linked))),
+      h("input", { type: "checkbox", class: "switch", checked: cfg.linked, onchange: (e) =>
+        // scollegando, il mouse tiene le luci che ha in quel momento
+        setMouse(e.target.checked ? { linked: true } : { ...(m.shown || {}), linked: false }) })));
+  if (cfg.linked && settings.enabled && (settings.effect === "gradiente" || settings.effect === "pulsazione")) {
+    const mid = { r: (settings.color1.r + settings.color2.r) / 2, g: (settings.color1.g + settings.color2.g) / 2, b: (settings.color1.b + settings.color2.b) / 2 };
+    link.append(h("div", { class: "row" }, h("span", { class: "label" }, "Cor do mouse"),
+      h("div", { class: "seg", style: "width:420px" }, [["primo", "Cor 1", settings.color1], ["secondo", "Cor 2", settings.color2], ["intermedio", "Intermediária", mid]].map(([v, t, c]) =>
+        h("button", { class: v === (cfg.linkColor || "primo") ? "on" : "", onclick: () => setMouse({ linkColor: v }) },
+          h("span", { class: "row", style: "gap:7px" }, h("i", { class: "pick", style: `background:${rgbToHex(c)}` }), t))))));
+  }
+  const cards = [link];
+  if (!cfg.linked) {
+    const animated = cfg.effect === "respiro" || cfg.effect === "cambioColore";
+    const rows = [h("h4", {}, ic("lightbulb"), "Luzes"),
+      h("div", { class: "row" }, h("span", { class: "label" }, "Efeito"),
+        h("div", { class: "seg grow" }, MOUSE_EFFECTS.map(([v, t, i]) =>
+          h("button", { class: v === cfg.effect ? "on" : "", onclick: () => setMouse({ effect: v }) }, h("span", { class: "row", style: "gap:6px" }, ic(i, 14), t)))))];
+    if (cfg.effect === "fisso" || cfg.effect === "respiro") {
+      const v = rgbToHex(cfg.color);
+      rows.push(h("div", { class: "row" }, h("span", { class: "label" }, "Cor"),
+        h("div", { class: "swatches grow" }, SWATCHES.map((c) => h("button", { class: "swatch", style: `background:${c}`, title: c, "aria-label": "Cor " + c, onclick: () => setMouse({ color: hexToRgb(c) }) }))),
+        h("input", { class: "hex", value: v, "aria-label": "Cor em hexadecimal", onchange: (e) => {
+            const t = e.target.value.trim().replace("#", "");
+            if (/^[0-9a-fA-F]{6}$/.test(t)) setMouse({ color: hexToRgb(t) });
+          } }),
+        // mentre si trascina cambia solo l'anteprima; nel mouse si scrive alla fine
+        h("input", { type: "color", value: v, "aria-label": "Escolher cor",
+          oninput: (e) => { art.innerHTML = mouseArt({ ...cfg, color: hexToRgb(e.target.value) }); },
+          onchange: (e) => setMouse({ color: hexToRgb(e.target.value) }) })));
+    }
+    if (cfg.effect === "cambioColore") rows.push(h("div", { class: "hint" }, "Todas as cores, uma depois da outra: quem decide é o mouse, e não dá para escolher."));
+    if (cfg.effect !== "spento") rows.push(h("div", { class: "row" }, h("span", { class: "label" }, "Brilho"),
+      h("div", { style: "width:300px" }, seg(LEVELS, cfg.level, (v) => setMouse({ level: v })))));
+    if (animated) rows.push(h("div", { class: "row" }, h("span", { class: "label" }, "Velocidade"),
+      h("div", { style: "width:300px" }, seg(SPEEDS, cfg.speed, (v) => setMouse({ speed: v })))));
+    cards.push(h("div", { class: "card" }, rows));
+  }
+  if (m.buttons.length) cards.push(mouseButtons());
+  el.replaceChildren(head, art, h("div", { class: "cards" }, cards),
+    h("footer", { class: "foot" }, h("i", { class: "dot ok" }), h("span", {}, "Luzes e botões ficam no mouse, mesmo com o Emberkeys fechado.")));
+}
+// tasti laterali, DPI e clic della rotella: il mouse esegue le azioni da solo
+const MOUSE_KEYS = ["1", "2", "3", "4", "5", "6", "7", "8", "DPI +", "DPI −", "Rodinha"];
+const TRACKPAD = ["schermataPrec", "schermataSucc", "missionControl", "expose", "indietro", "avanti", "scrivania", "cerca"];
+let mouseActions = [], buttonsMsg = "";
+async function setButtons(list) {
+  buttonsMsg = "";
+  try {
+    await invoke("set_mouse_buttons", { buttons: list });
+    for (const [i, id] of list) S.mouse.buttons[i] = id;
+    S.mouse.buttonsPending = list.length; S.mouse.buttonsError = null;
+  } catch (e) { buttonsMsg = String(e); }
+  renderMouse();
+}
+function mouseButtons() {
+  const m = S.mouse, busy = m.buttonsPending > 0;
+  const groups = [...new Set(mouseActions.map((a) => a.group))];
+  const row = (name, i) => {
+    const now = m.buttons[i];
+    const sel = h("select", { class: "grow", "aria-label": "Ação do botão " + name, disabled: busy, onchange: (e) => { const v = e.target.value; e.target.blur(); setButtons([[i, v]]); } },
+      now ? null : h("option", { value: "", selected: true, disabled: true }, "Outra (definida fora do Emberkeys)"),
+      groups.map((g) => {
+        const opts = mouseActions.filter((a) => a.group === g && !(i === 10 && a.id === "clicCentrale")).map((a) =>
+          h("option", { value: a.id, selected: a.id === now, disabled: !a.available },
+            (a.id === "fabbrica" ? (i < 8 ? "Número " + name : i === 10 ? "Clique do meio" : name) + " (original)" : a.name) + (a.available ? "" : " (desativada no macOS)")));
+        return g ? h("optgroup", { label: g }, opts) : opts;
+      }).flat());
+    return h("div", { class: "mkey" }, h("span", { class: "cap" }, name), sel);
+  };
+  const err = buttonsMsg || m.buttonsError;
+  return h("div", { class: "card" },
+    h("h4", {}, ic("mouse"), "Botões", busy ? h("span", { class: "badge" }, "gravando no mouse…") : null),
+    h("div", { class: "row" }, h("div", { class: "hint grow" }, "O mouse faz as ações sozinho: funcionam com o Emberkeys fechado e sem permissões."),
+      h("button", { class: "btn accent", disabled: busy, onclick: () => setButtons(TRACKPAD.map((id, i) => [i, id]).filter(([, id]) => mouseActions.find((a) => a.id === id)?.available)) }, ic("layout-grid", 14), "Gestos do trackpad"),
+      h("button", { class: "btn", disabled: busy, onclick: () => setButtons(MOUSE_KEYS.map((_, i) => [i, "fabbrica"])) }, ic("refresh-cw", 14), "Originais")),
+    err ? h("div", { class: "hint", style: "color:var(--warn)" }, err) : null,
+    h("div", { class: "mkeys" }, MOUSE_KEYS.map(row)));
+}
+function linkText(on) {
+  if (!on) return "Você muda o teclado e o mouse acompanha sozinho.";
+  if (!settings.enabled) return "As luzes personalizadas do teclado estão desligadas: o mouse fica como está.";
+  return {
+    statico: "A mesma cor do teclado.",
+    perTasto: "A cor mais usada entre as teclas que você pintou.",
+    gradiente: settings.animatedGradient ? "O mouse mostra uma cor por vez: respira com a que você escolher abaixo." : "O mouse mostra uma cor por vez: escolha qual abaixo.",
+    respiro: "Mesma cor e mesmo efeito. O ritmo é o do mouse: parecido, não idêntico.",
+    pulsazione: "O mouse mostra uma cor por vez: respira com a que você escolher abaixo.",
+    onda: "Arco-íris do mouse. O ritmo é o dele, não o do teclado.",
+    spettro: "Arco-íris do mouse. O ritmo é o dele, não o do teclado.",
+    spento: "Desligado, como o teclado.",
+  }[settings.effect];
+}
+
 // ---------- schede ----------
 $("#tabs").addEventListener("click", (e) => {
   const b = e.target.closest("button");
   if (!b) return;
   tab = b.dataset.tab;
   document.querySelectorAll("#tabs button").forEach((x) => x.classList.toggle("on", x === b));
-  for (const t of ["light", "keys", "macro"]) $("#tab-" + t).classList.toggle("hidden", t !== tab);
+  for (const t of ["light", "keys", "macro", "mouse"]) $("#tab-" + t).classList.toggle("hidden", t !== tab);
   renderAll();
 });
 
@@ -555,6 +703,7 @@ function renderAll() {
   renderLight();
   if (tab === "keys") renderKeys();
   if (tab === "macro") renderMacros();
+  if (tab === "mouse") renderMouse();
   if (tab === "light") layoutKeyboard();
 }
 
@@ -569,7 +718,10 @@ async function poll() {
     for (const [id, k] of Object.entries(n.configs)) S.configs[id] = { ...(S.configs[id] || k), onboard: k.onboard, onboardFn: k.onboardFn };
     // l'interruttore nell'icona della barra dei menu può cambiare "enabled"
     const enabledChanged = n.settings.enabled !== settings.enabled;
+    const mouseChanged = JSON.stringify(n.mouse) !== JSON.stringify(S.mouse);
     S = { ...n, macros: S.macros, configs: S.configs };
+    // non ridisegnare mentre si usa la tavolozza o il campo del colore
+    if (mouseChanged && tab === "mouse" && !$("#tab-mouse").querySelector("input:not([type=checkbox]):focus, select:focus")) renderMouse();
     if (enabledChanged) settings.enabled = n.settings.enabled;
     if (changed || enabledChanged) {
       renderHeader(); renderSidebar();
@@ -583,6 +735,7 @@ async function poll() {
 (async function init() {
   hydrateIcons();
   S = await invoke("get_state");
+  mouseActions = await invoke("get_mouse_actions");
   settings = S.settings;
   renderAll();
   previewLoop();

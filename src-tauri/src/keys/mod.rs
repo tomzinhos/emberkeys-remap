@@ -4,7 +4,11 @@
 #[cfg(target_os = "macos")]
 mod mac;
 #[cfg(target_os = "macos")]
+pub mod agent;
+#[cfg(target_os = "macos")]
 use mac as platform;
+#[cfg(target_os = "macos")]
+pub use mac::keycode_to_hid;
 
 #[cfg(target_os = "windows")]
 mod windows;
