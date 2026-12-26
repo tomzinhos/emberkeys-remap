@@ -303,10 +303,10 @@ fn main() {
                 lighting::openrgb_host::start(zip);
             }
             // icona nella barra dei menu / area di notifica
-            let open = MenuItem::with_id(app, "open", "Abrir Emberkeys", true, None::<&str>)?;
+            let open = MenuItem::with_id(app, "open", "Abrir Emberkeys Remap", true, None::<&str>)?;
             let enabled = light.settings.read().enabled;
             let toggle = CheckMenuItem::with_id(app, "toggle", "Luzes personalizadas", true, enabled, None::<&str>)?;
-            let quit = MenuItem::with_id(app, "quit", "Sair do Emberkeys", true, None::<&str>)?;
+            let quit = MenuItem::with_id(app, "quit", "Sair do Emberkeys Remap", true, None::<&str>)?;
             let sep = PredefinedMenuItem::separator(app)?;
             let menu = Menu::with_items(app, &[&open, &toggle, &sep, &quit])?;
             let l2 = light.clone();
@@ -317,7 +317,7 @@ fn main() {
             TrayIconBuilder::with_id("tray")
                 .icon(tray_icon)
                 .icon_as_template(mac)
-                .tooltip("Emberkeys")
+                .tooltip("Emberkeys Remap")
                 .menu(&menu)
                 .on_menu_event(move |app, ev| match ev.id().as_ref() {
                     "open" => show_main(app),

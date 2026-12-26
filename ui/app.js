@@ -115,14 +115,14 @@ function renderHeader() {
   $("#statusText").textContent = text;
   $("#enabled").checked = settings.enabled;
   $("#footDot").className = "dot ok";
-  $("#footText").textContent = "As luzes continuam ativas ao fechar a janela: o Emberkeys fica na barra de menus.";
+  $("#footText").textContent = "As luzes continuam ativas ao fechar a janela: o Emberkeys Remap fica na barra de menus.";
   const ov = $("#kbOverlay");
   if (!connected) {
     ov.classList.remove("hidden");
     ov.replaceChildren(h("div", { class: "box" },
       h("div", { style: "color:var(--accent);display:grid;place-items:center" }, ic("keyboard", 34)),
       h("h3", {}, "Nenhum teclado com luzes conectado"),
-      h("p", {}, "O Emberkeys controla diretamente o HyperX Alloy Origins 60. Para teclados RGB de outras marcas, abra o OpenRGB com o servidor SDK ativo."),
+      h("p", {}, "O Emberkeys Remap controla diretamente o HyperX Alloy Origins 60. Para teclados RGB de outras marcas, abra o OpenRGB com o servidor SDK ativo."),
       h("p", {}, ...S.keyboards.map((k) => h("div", {}, `${k.name} · ${k.connection}`)))));
   } else ov.classList.add("hidden");
 }
@@ -279,7 +279,7 @@ function renderColumns() {
       h("input", { type: "color", value: rgbToHex(settings.reactiveColor), disabled: settings.reactiveRainbow, oninput: (ev) => update((s) => (s.reactiveColor = hexToRgb(ev.target.value)), false) })));
     c3.push(slider("Duração", "reactiveDuration", 0.2, 2.5, 0.01, "timer", "hourglass"));
     if (S.platform === "macos" && !S.permissions.accessibility) {
-      c3.push(h("div", { class: "hint", style: "color:var(--warn)" }, "O Emberkeys precisa da permissão de Acessibilidade."),
+      c3.push(h("div", { class: "hint", style: "color:var(--warn)" }, "O Emberkeys Remap precisa da permissão de Acessibilidade."),
         h("div", {}, h("button", { class: "btn small", onclick: () => invoke("open_privacy", { which: "accessibility" }) }, ic("shield-check", 14), "Dar permissão")));
     }
   } else c3.push(h("div", { class: "hint" }, "As teclas acendem quando você as aperta, por cima do efeito escolhido."));
@@ -331,7 +331,7 @@ function onboardBlock(k) {
     h("button", { class: p === onboardProfile ? "on" : "", disabled: busy, title: "Perfil " + p,
       onclick: () => { onboardProfile = p; renderKeys(); } }, String(p))));
   const msg = busy ? "Gravando (até 15 segundos nas animações)… não desconecte o teclado."
-    : S.light.onboardMessage || "Grava as trocas de teclas e o efeito que você vê agora, mesmo animado: o teclado repete sozinho, com o Emberkeys fechado ou em outro computador. As teclas que acendem usam o efeito do próprio teclado (Tecla = Fade, Ondulação = Explosion, Linha = Flame). Substitui as macros, trocas e luzes que estiverem nesse perfil.";
+    : S.light.onboardMessage || "Grava as trocas de teclas e o efeito que você vê agora, mesmo animado: o teclado repete sozinho, com o Emberkeys Remap fechado ou em outro computador. As teclas que acendem usam o efeito do próprio teclado (Tecla = Fade, Ondulação = Explosion, Linha = Flame). Substitui as macros, trocas e luzes que estiverem nesse perfil.";
   return h("div", { class: "opt", style: "margin-top:6px" },
     h("div", { class: "txt" }, h("b", {}, "Gravar luzes e trocas no teclado"),
       h("span", { style: S.light.onboardOk === false ? "color:var(--warn)" : "" }, msg)),
@@ -431,7 +431,7 @@ function remapCard(k, cfg) {
         busy ? "Gravando… não desconecte o teclado."
         : S.light.onboardOk === false ? S.light.onboardMessage
         : pendente ? "Grava as trocas e as cores no perfil " + onboardProfile + " do teclado, no lugar do que estiver lá. Valem em qualquer computador."
-        : gravadas ? "Ficam no teclado: valem em qualquer computador, com o Emberkeys fechado."
+        : gravadas ? "Ficam no teclado: valem em qualquer computador, com o Emberkeys Remap fechado."
         : "As trocas têm prioridade sobre as opções prontas abaixo.")));
 }
 
@@ -447,13 +447,13 @@ function renderKeys() {
         h("span", { class: "badge" + (ok ? " ok" : "") }, ok ? "concedida" : "não concedida")),
       h("div", { class: "hint" }, ok
         ? "Acessibilidade concedida: macros e teclas que acendem estão ativas."
-        : "A troca de teclas já funciona. Macros e teclas que acendem precisam da permissão de Acessibilidade: clique no botão e ative o Emberkeys na lista."),
+        : "A troca de teclas já funciona. Macros e teclas que acendem precisam da permissão de Acessibilidade: clique no botão e ative o Emberkeys Remap na lista."),
       ok ? null : h("div", {}, h("button", { class: "btn accent", onclick: () => invoke("open_privacy", { which: "accessibility" }) }, ic("external-link", 14), "Dar permissão de Acessibilidade"))));
     cards.push(h("div", { class: "card" },
       h("h4", {}, ic("keyboard"), "Teclas de Mac sempre ativas",
         h("span", { class: "badge" + (S.general.keepMacKeys ? " ok" : "") }, S.general.keepMacKeys ? "ativo" : "desligado")),
       h("label", { class: "opt" },
-        h("div", { class: "txt" }, h("b", {}, "Manter as teclas de Mac com o Emberkeys fechado"),
+        h("div", { class: "txt" }, h("b", {}, "Manter as teclas de Mac com o Emberkeys Remap fechado"),
           h("span", {}, "O macOS reaplica teclas F, ⌘/⌥ e as outras trocas quando você conecta o teclado e ao iniciar. Nada fica rodando: o app abre por uns dois segundos só nesses momentos. O que está gravado no teclado não precisa disso, e as macros continuam precisando do app aberto.")),
         h("input", { type: "checkbox", class: "switch", checked: !!S.general.keepMacKeys, onchange: async (e) => {
             const on = e.target.checked;
@@ -469,7 +469,7 @@ function renderKeys() {
     if (mac && k.lighting === "interno") cards.push(remapCard(k, cfg));
     cards.push(h("div", { class: "card" },
       h("h4", {}, ic("keyboard"), k.name, h("span", { class: "badge" }, k.connection),
-        k.lighting ? h("span", { class: "badge ok" }, k.lighting === "interno" ? "luzes: driver Emberkeys" : "luzes: OpenRGB") : null),
+        k.lighting ? h("span", { class: "badge ok" }, k.lighting === "interno" ? "luzes: driver Emberkeys Remap" : "luzes: OpenRGB") : null),
       ...OPTIONS.map(([key, title, dMac, dWin]) => h("label", { class: "opt" },
         h("div", { class: "txt" }, h("b", {}, title), h("span", {}, mac ? dMac : dWin)),
         h("input", { type: "checkbox", class: "switch", checked: !!cfg[key], onchange: async (e) => {
@@ -488,7 +488,7 @@ function renderKeys() {
     h("h4", {}, ic("lightbulb"), "Luzes de outros teclados",
       h("span", { class: "badge" + (S.light.openrgbRunning ? " ok" : "") }, S.light.openrgbRunning ? (S.light.openrgbBundled ? "OpenRGB incluído ativo" : "OpenRGB externo conectado") : "inativo")),
     h("label", { class: "opt" },
-      h("div", { class: "txt" }, h("b", {}, "Usar o OpenRGB incluído no Emberkeys"),
+      h("div", { class: "txt" }, h("b", {}, "Usar o OpenRGB incluído no Emberkeys Remap"),
         h("span", {}, "Controla centenas de teclados RGB de outras marcas, em segundo plano e sem instalar nada.")),
       h("input", { type: "checkbox", class: "switch", checked: S.general.openrgbBuiltin, onchange: async (e) => {
           S.general.openrgbBuiltin = e.target.checked;
@@ -518,7 +518,7 @@ function renderMacros() {
         saveMacros(); renderMacros();
       } }, ic("plus", 14), "Nova macro"));
   const warn = mac && !S.permissions.accessibility && S.macros.length
-    ? h("div", { class: "card" }, h("div", { class: "row" }, ic("triangle-alert"), h("span", { class: "grow" }, "Para as macros funcionarem, ative o Emberkeys em Privacidade e Segurança → Acessibilidade."),
+    ? h("div", { class: "card" }, h("div", { class: "row" }, ic("triangle-alert"), h("span", { class: "grow" }, "Para as macros funcionarem, ative o Emberkeys Remap em Privacidade e Segurança → Acessibilidade."),
         h("button", { class: "btn small", onclick: () => invoke("open_privacy", { which: "accessibility" }) }, "Abrir ajustes")))
     : null;
   if (!S.macros.length) {
@@ -635,7 +635,7 @@ function renderMouse() {
   }
   if (m.buttons.length) cards.push(mouseButtons());
   el.replaceChildren(head, art, h("div", { class: "cards" }, cards),
-    h("footer", { class: "foot" }, h("i", { class: "dot ok" }), h("span", {}, "Luzes e botões ficam no mouse, mesmo com o Emberkeys fechado.")));
+    h("footer", { class: "foot" }, h("i", { class: "dot ok" }), h("span", {}, "Luzes e botões ficam no mouse, mesmo com o Emberkeys Remap fechado.")));
 }
 // tasti laterali, DPI e clic della rotella: il mouse esegue le azioni da solo
 const MOUSE_KEYS = ["1", "2", "3", "4", "5", "6", "7", "8", "DPI +", "DPI −", "Rodinha"];
@@ -656,7 +656,7 @@ function mouseButtons() {
   const row = (name, i) => {
     const now = m.buttons[i];
     const sel = h("select", { class: "grow", "aria-label": "Ação do botão " + name, disabled: busy, onchange: (e) => { const v = e.target.value; e.target.blur(); setButtons([[i, v]]); } },
-      now ? null : h("option", { value: "", selected: true, disabled: true }, "Outra (definida fora do Emberkeys)"),
+      now ? null : h("option", { value: "", selected: true, disabled: true }, "Outra (definida fora do Emberkeys Remap)"),
       groups.map((g) => {
         const opts = mouseActions.filter((a) => a.group === g && !(i === 10 && a.id === "clicCentrale")).map((a) =>
           h("option", { value: a.id, selected: a.id === now, disabled: !a.available },
@@ -668,7 +668,7 @@ function mouseButtons() {
   const err = buttonsMsg || m.buttonsError;
   return h("div", { class: "card" },
     h("h4", {}, ic("mouse"), "Botões", busy ? h("span", { class: "badge" }, "gravando no mouse…") : null),
-    h("div", { class: "row" }, h("div", { class: "hint grow" }, "O mouse faz as ações sozinho: funcionam com o Emberkeys fechado e sem permissões."),
+    h("div", { class: "row" }, h("div", { class: "hint grow" }, "O mouse faz as ações sozinho: funcionam com o Emberkeys Remap fechado e sem permissões."),
       h("button", { class: "btn accent", disabled: busy, onclick: () => setButtons(TRACKPAD.map((id, i) => [i, id]).filter(([, id]) => mouseActions.find((a) => a.id === id)?.available)) }, ic("layout-grid", 14), "Gestos do trackpad"),
       h("button", { class: "btn", disabled: busy, onclick: () => setButtons(MOUSE_KEYS.map((_, i) => [i, "fabbrica"])) }, ic("refresh-cw", 14), "Originais")),
     err ? h("div", { class: "hint", style: "color:var(--warn)" }, err) : null,

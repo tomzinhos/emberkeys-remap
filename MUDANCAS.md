@@ -1,6 +1,14 @@
-# Emberkeys Remap: mudanças em relação ao Emberkeys v2.1.0
+# Emberkeys Remap: mudanças em relação ao Emberkeys v2.2.1
 
-Fork não oficial do [Emberkeys](https://github.com/ivan-pc630/Emberkeys), de ivan-pc630. Todas as mudanças são de 25/12/2026.
+Fork não oficial do [Emberkeys](https://github.com/ivan-pc630/Emberkeys), de ivan-pc630. Mudanças desde 25/12/2026.
+
+## App separado (1.0.0)
+
+- **Base atualizada:** inclui o Emberkeys 2.2.1, com efeitos animados na memória do teclado, teclas de Mac ativas com o app fechado e suporte ao mouse Trust GXT 164.
+- **Gravação única:** a animação, o efeito das teclas que acendem e as trocas vão juntos para o teclado.
+- **Nome e identificador próprios:** `Emberkeys Remap` e `io.github.tomzinhos.emberkeys-remap`, para não se confundir com o Emberkeys no Mac.
+- **Pasta de ajustes própria:** na primeira abertura, copia os ajustes do Emberkeys sem mexer nos originais.
+- **Serviço das teclas de Mac:** também considera as trocas livres que não estão gravadas no teclado.
 
 ## Trocas de teclas e gravação no teclado
 

@@ -7,15 +7,15 @@ use std::path::PathBuf;
 use std::process::{Command, Stdio};
 use std::time::Duration;
 
-pub const LABEL: &str = "io.github.ivan-pc630.emberkeys.keys";
+pub const LABEL: &str = "io.github.tomzinhos.emberkeys-remap.keys";
 /// In Impostazioni > Generali > Elementi login i servizi con questo identificativo
 /// compaiono sotto Emberkeys, con la sua icona, invece che come voci "exec" separate.
-pub const BUNDLE_ID: &str = "io.github.ivan-pc630.emberkeys";
+pub const BUNDLE_ID: &str = "io.github.tomzinhos.emberkeys-remap";
 
-/// Il plugin di avvio automatico scrive ~/Library/LaunchAgents/Emberkeys.plist senza
+/// Il plugin di avvio automatico scrive ~/Library/LaunchAgents/Emberkeys Remap.plist senza
 /// AssociatedBundleIdentifiers: lo completiamo noi, così anche quella voce è attribuita all'app.
 pub fn tag_login_item() {
-    let Some(path) = dirs::home_dir().map(|h| h.join("Library/LaunchAgents/Emberkeys.plist")) else { return };
+    let Some(path) = dirs::home_dir().map(|h| h.join("Library/LaunchAgents/Emberkeys Remap.plist")) else { return };
     let Ok(text) = std::fs::read_to_string(&path) else { return };
     if text.contains(BUNDLE_ID) {
         return;
@@ -30,7 +30,7 @@ pub fn tag_login_item() {
         return;
     };
     if std::fs::write(&path, new).is_err() {
-        crate::store::log("avvio automatico: impossibile aggiornare Emberkeys.plist");
+        crate::store::log("avvio automatico: impossibile aggiornare Emberkeys Remap.plist");
     }
 }
 
